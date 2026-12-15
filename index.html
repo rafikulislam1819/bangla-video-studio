@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B1120" />
+  <title>Bangla Video Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      font-family: 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+      background-color: #0B1120;
+      color: #F8FAFC;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass { background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(148, 163, 184, 0.16); }
+    .safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5rem); }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <script>
+    // === ONLY CHANGE THIS ONE LINE ===
+    const SUPABASE_URL = "https://pjacpgpysrdnotdezxrh.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBqYWNwZ3B5c3Jkbm90ZGV6eHJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzIxOTQsImV4cCI6MjExMTEwODE5NH0.p7kShNNa1FoGJ6fXoUSFnwsl4fFzOIVSk8AMiK8voSA";
+    // =================================
+  </script>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] px-4 py-2.5 rounded-xl text-sm font-semibold shadow-xl border"></div>
+
+  <!-- LOGIN SCREEN -->
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-sm glass rounded-2xl p-6 shadow-2xl">
+      <div class="text-center mb-6">
+        <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-2xl">🎬</div>
+        <h1 class="text-xl font-bold text-white">Bangla Video Studio</h1>
+        <p class="text-xs text-slate-400 mt-1">AI Script, Voiceover &amp; 1-Click Cloud Render</p>
+      </div>
+      <div id="keyWarning" class="hidden mb-4 p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-xs text-red-200">
+        <b>Setup baki ache:</b> `index.html`-e `SUPABASE_ANON_KEY`-er jaygay apnar Supabase anon public key paste korun.
+      </div>
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Email</label>
+          <input id="loginEmail" type="email" required placeholder="you@example.com"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Password</label>
+          <input id="loginPass" type="password" required placeholder="••••••••"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+        </div>
+        <button id="loginBtn" type="submit"
+          class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-bold text-sm transition">
+          Login
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="appView" class="hidden max-w-lg mx-auto min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-[#0B1120]/90 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <button id="backBtn" onclick="openTab('projects')" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-semibold text-slate-200">← Back</button>
+        <h1 id="headerTitle" class="text-base font-bold text-amber-400">🎬 Bangla Video Studio</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="refreshAll()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs text-slate-200">↻</button>
+        <button onclick="logout()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs text-slate-300">Logout</button>
+      </div>
+    </header>
+
+    <!-- TAB 1: PROJECTS LIST -->
+    <main id="projectsTab" class="flex-1 p-4 space-y-3 safe-bottom">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-300 uppercase tracking-wider">Recent Video Projects</h2>
+        <span id="projectCount" class="text-xs text-slate-400">0 videos</span>
+      </div>
+      <div id="projectsList" class="space-y-3"></div>
+    </main>
+
+    <!-- TAB 2: CREATE NEW TOPIC -->
+    <main id="createTab" class="hidden flex-1 p-4 space-y-4 safe-bottom">
+      <div class="glass rounded-2xl p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-white">Notun Video Topic</h2>
+          <button onclick="toggleChannelModal(true)" class="text-xs px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold">+ Add Channel</button>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Channel</label>
+          <select id="channelSelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Video Topic (Bangla ba English-e likhun)</label>
+          <textarea id="topicInput" rows="3" placeholder="Jemon: Sikkim 4 diner budget tour plan Kolkata theke"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Category</label>
+            <select id="categorySelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white">
+              <option value="general_info">General Info</option>
+              <option value="travel">Travel</option>
+              <option value="awareness">Awareness</option>
+              <option value="tech">Tech</option>
+              <option value="finance">Finance</option>
+              <option value="history">History</option>
+              <option value="psychology">Psychology</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">Format &amp; Duration</label>
+            <select id="formatSelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white">
+              <option value="shorts|45">Shorts (45 sec)</option>
+              <option value="shorts|60">Shorts (60 sec)</option>
+              <option value="long|180">Long (3 min)</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="generateBtn" onclick="createAndGenerate()"
+          class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow-lg transition">
+          ✨ Generate AI Research &amp; Script
+        </button>
+      </div>
+    </main>
+
+    <!-- TAB 3: PROJECT STUDIO (EDIT, VOICE, RENDER) -->
+    <main id="studioTab" class="hidden flex-1 p-4 space-y-4 pb-28">
+      <!-- Status & Error -->
+      <div class="glass rounded-2xl p-4 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span id="studioStatus" class="px-2.5 py-1 rounded-full text-xs font-bold uppercase"></span>
+          <span id="studioChannel" class="text-xs text-slate-400"></span>
+        </div>
+        <div id="studioErrorBox" class="hidden p-2.5 rounded-xl bg-red-500/15 border border-red-500/30 text-xs text-red-200 break-words"></div>
+      </div>
+
+      <!-- Video Preview & Download -->
+      <div id="videoPreviewCard" class="hidden glass rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-emerald-400">✅ Rendered Video Ready</h3>
+          <a id="downloadVideoLink" href="#" target="_blank" download
+            class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-extrabold">⬇ Download MP4</a>
+        </div>
+        <div class="flex justify-center bg-black rounded-xl overflow-hidden">
+          <video id="videoPlayer" controls playsinline class="max-h-[460px] w-auto"></video>
+        </div>
+      </div>
+
+      <!-- YouTube Metadata -->
+      <div class="glass rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-amber-400">YouTube Title &amp; Description</h3>
+          <button onclick="copyMeta()" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-200">📋 Copy</button>
+        </div>
+        <input id="editYtTitle" type="text" placeholder="YouTube Title"
+          class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-semibold text-white" />
+        <textarea id="editYtDesc" rows="3" placeholder="YouTube Description"
+          class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200"></textarea>
+      </div>
+
+      <!-- Voiceover Controls -->
+      <div class="glass rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-amber-400">🎙 Voiceover</h3>
+          <span id="voModeBadge" class="text-xs px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">AI Bengali TTS</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnAiVoice" onclick="setAiVoiceMode()" class="py-2 rounded-xl text-xs font-bold border">🤖 Auto AI Voice</button>
+          <button id="btnCustomVoice" onclick="showCustomVoicePanel()" class="py-2 rounded-xl text-xs font-bold border">🎤 My Voice</button>
+        </div>
+
+        <div id="customVoicePanel" class="hidden space-y-3 pt-2 border-t border-slate-700/60">
+          <div id="existingVoBox" class="hidden space-y-1.5">
+            <p class="text-xs text-emerald-400 font-semibold">Saved Custom Voiceover:</p>
+            <audio id="existingVoPlayer" controls class="w-full h-9"></audio>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="recordToggleBtn" onclick="toggleRecording()"
+              class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold">
+              ● Start Mic Recording
+            </button>
+            <span id="recordTimer" class="text-xs font-mono text-slate-300 w-12 text-center">00:00</span>
+          </div>
+
+          <div id="recordedPreviewBox" class="hidden space-y-2 p-2.5 rounded-xl bg-slate-900/80 border border-slate-700">
+            <audio id="recordedAudioPlayer" controls class="w-full h-9"></audio>
+            <button id="uploadRecBtn" onclick="uploadRecordedVoice()"
+              class="w-full py-2 rounded-lg bg-emerald-500 text-slate-950 text-xs font-extrabold">
+              ⬆ Save This Recording to Project
+            </button>
+          </div>
+
+          <div class="pt-1">
+            <label class="block text-xs text-slate-400 mb-1">Or upload audio file (.mp3 / .m4a / .wav):</label>
+            <input id="voiceFileInput" type="file" accept="audio/*" onchange="uploadVoiceFile(event)"
+              class="block w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-800 file:text-slate-200 file:font-semibold" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Background Music (Optional) -->
+      <div id="bgmCard" class="hidden glass rounded-2xl p-4 space-y-2">
+        <label class="block text-sm font-bold text-amber-400">🎵 Background Music</label>
+        <select id="bgmSelect" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"></select>
+      </div>
+
+      <!-- Scenes Editor -->
+      <div class="space-y-3">
+        <h3 class="text-sm font-bold text-amber-400 px-1">🎞 Scenes &amp; Bengali Script</h3>
+        <div id="scenesContainer" class="space-y-3"></div>
+      </div>
+    </main>
+
+    <!-- STICKY STUDIO ACTION BAR -->
+    <div id="studioActionBar" class="hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0B1120]/95 backdrop-blur border-t border-slate-800 p-3">
+      <div class="max-w-lg mx-auto grid grid-cols-2 gap-2.5">
+        <button id="saveEditsBtn" onclick="saveProjectEdits()"
+          class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700">
+          💾 Save Edits
+        </button>
+        <button id="renderTriggerBtn" onclick="triggerRender()"
+          class="py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold shadow-lg">
+          🚀 1-Click Render Video
+        </button>
+      </div>
+    </div>
+
+    <!-- BOTTOM NAVIGATION BAR -->
+    <nav id="bottomNav" class="fixed bottom-0 left-0 right-0 z-40 bg-[#0B1120]/95 backdrop-blur border-t border-slate-800">
+      <div class="max-w-lg mx-auto grid grid-cols-2">
+        <button id="navProjects" onclick="openTab('projects')" class="py-3 flex flex-col items-center gap-0.5 text-amber-400 font-bold text-xs">
+          <span class="text-lg">📁</span>
+          <span>Projects</span>
+        </button>
+        <button id="navCreate" onclick="openTab('create')" class="py-3 flex flex-col items-center gap-0.5 text-slate-400 font-semibold text-xs">
+          <span class="text-lg">➕</span>
+          <span>Create Topic</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ADD CHANNEL MODAL -->
+  <div id="channelModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm glass rounded-2xl p-5 space-y-3">
+      <h3 class="text-base font-bold text-white">Notun Channel Jog Korun</h3>
+      <input id="newChName" type="text" placeholder="Channel Name (e.g. Knowledge Orbi)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+      <input id="newChHandle" type="text" placeholder="Handle (e.g. @knowledgeorbi)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+      <input id="newChNiche" type="text" placeholder="Niche (e.g. tech, travel, general_info)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+      <div class="grid grid-cols-2 gap-2 pt-2">
+        <button onclick="toggleChannelModal(false)" class="py-2.5 rounded-xl bg-slate-800 text-xs font-bold text-slate-300">Cancel</button>
+        <button onclick="saveNewChannel()" class="py-2.5 rounded-xl bg-amber-500 text-xs font-extrabold text-slate-950">Save Channel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let sb = null;
+    let channels = [];
+    let projects = [];
+    let audioAssets = [];
+    let currentProject = null;
+    let pollTimer = null;
+
+    // Mic recorder state
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let recordedBlob = null;
+    let recTimerInterval = null;
+    let recSeconds = 0;
+
+    function showToast(msg, type = "info") {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.className = "fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-[92vw] px-4 py-2.5 rounded-xl text-xs font-bold shadow-xl border ";
+      if (type === "error") t.className += "bg-red-950/95 border-red-500/60 text-red-100";
+      else if (type === "success") t.className += "bg-emerald-950/95 border-emerald-500/60 text-emerald-100";
+      else t.className += "bg-slate-900/95 border-amber-500/50 text-amber-100";
+      t.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add("hidden"), 3500);
+    }
+
+    function esc(str) {
+      return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function statusBadgeHtml(status) {
+      const map = {
+        draft: "bg-amber-500/20 text-amber-300 border border-amber-500/40",
+        rendering: "bg-sky-500/20 text-sky-300 border border-sky-500/40 animate-pulse",
+        rendered: "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40",
+        failed: "bg-red-500/20 text-red-300 border border-red-500/40"
+      };
+      return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${map[status] || map.draft}">${esc(status || "draft")}</span>`;
+    }
+
+    async function init() {
+      if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes("PASTE_YOUR")) {
+        document.getElementById("keyWarning").classList.remove("hidden");
+        return;
+      }
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) onSignedIn();
+
+      sb.auth.onAuthStateChange((_event, sess) => {
+        if (sess) onSignedIn();
+        else onSignedOut();
+      });
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!sb) return showToast("Age index.html-e SUPABASE_ANON_KEY bosan!", "error");
+      const btn = document.getElementById("loginBtn");
+      btn.disabled = true;
+      btn.textContent = "Logging in...";
+      const { error } = await sb.auth.signInWithPassword({
+        email: document.getElementById("loginEmail").value.trim(),
+        password: document.getElementById("loginPass").value
+      });
+      btn.disabled = false;
+      btn.textContent = "Login";
+      if (error) showToast(error.message, "error");
+    });
+
+    async function logout() {
+      if (sb) await sb.auth.signOut();
+    }
+
+    function onSignedIn() {
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      refreshAll();
+      startPolling();
+    }
+
+    function onSignedOut() {
+      clearInterval(pollTimer);
+      document.getElementById("appView").classList.add("hidden");
+      document.getElementById("loginView").classList.remove("hidden");
+    }
+
+    function startPolling() {
+      clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        const hasRendering = projects.some(p => p.status === "rendering") || (currentProject && currentProject.status === "rendering");
+        if (!hasRendering) return;
+        await loadProjects(true);
+        if (currentProject) {
+          const fresh = projects.find(p => p.id === currentProject.id);
+          if (fresh && (fresh.status !== currentProject.status || fresh.rendered_video_url !== currentProject.rendered_video_url)) {
+            currentProject = JSON.parse(JSON.stringify(fresh));
+            renderStudioHeaderAndVideo();
+            if (fresh.status === "rendered") showToast("🎉 Video render complete!", "success");
+            if (fresh.status === "failed") showToast("Render failed. Error log dekhun.", "error");
+          }
+        }
+      }, 10000);
+    }
+
+    async function refreshAll() {
+      await Promise.all([loadChannels(), loadAudioAssets(), loadProjects()]);
+    }
+
+    async function loadChannels() {
+      const { data, error } = await sb.from("channels").select("*").order("created_at", { ascending: true });
+      if (error) return showToast("Channels load error: " + error.message, "error");
+      channels = data || [];
+      const sel = document.getElementById("channelSelect");
+      sel.innerHTML = channels.length
+        ? channels.map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.handle)})</option>`).join("")
+        : `<option value="">Age ekta channel add korun</option>`;
+    }
+
+    async function loadAudioAssets() {
+      const { data } = await sb.from("audio_assets").select("*").order("name");
+      audioAssets = data || [];
+    }
+
+    async function loadProjects(silent = false) {
+      const { data, error } = await sb
+        .from("video_projects")
+        .select("*, channels(name, handle)")
+        .order("created_at", { ascending: false })
+        .limit(30);
+      if (error) {
+        if (!silent) showToast("Projects load error: " + error.message, "error");
+        return;
+      }
+      projects = data || [];
+      renderProjectsList();
+    }
+
+    function renderProjectsList() {
+      document.getElementById("projectCount").textContent = `${projects.length} videos`;
+      const box = document.getElementById("projectsList");
+      if (!projects.length) {
+        box.innerHTML = `<div class="glass rounded-2xl p-6 text-center text-sm text-slate-400">Ekhono kono project nei. Niche <b>Create Topic</b> theke shuru korun.</div>`;
+        return;
+      }
+      box.innerHTML = projects.map(p => `
+        <div onclick="openStudio('${esc(p.id)}')" class="glass rounded-2xl p-4 space-y-2 active:scale-[0.99] transition cursor-pointer">
+          <div class="flex items-start justify-between gap-2">
+            <h3 class="text-sm font-bold text-white leading-snug line-clamp-2">${esc(p.yt_title || "Untitled Project")}</h3>
+            ${statusBadgeHtml(p.status)}
+          </div>
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span>${esc(p.channels?.handle || "@channel")}</span>
+            <span>${p.voiceover_audio_url ? "🎤 My Voice" : "🤖 AI Voice"} • ${new Date(p.created_at).toLocaleDateString()}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function openTab(tab) {
+      document.getElementById("projectsTab").classList.toggle("hidden", tab !== "projects");
+      document.getElementById("createTab").classList.toggle("hidden", tab !== "create");
+      document.getElementById("studioTab").classList.toggle("hidden", tab !== "studio");
+      document.getElementById("studioActionBar").classList.toggle("hidden", tab !== "studio");
+      document.getElementById("bottomNav").classList.toggle("hidden", tab === "studio");
+      document.getElementById("backBtn").classList.toggle("hidden", tab !== "studio");
+
+      document.getElementById("headerTitle").textContent =
+        tab === "studio" ? "Project Studio" : "🎬 Bangla Video Studio";
+
+      document.getElementById("navProjects").className =
+        `py-3 flex flex-col items-center gap-0.5 text-xs ${tab === "projects" ? "text-amber-400 font-bold" : "text-slate-400 font-semibold"}`;
+      document.getElementById("navCreate").className =
+        `py-3 flex flex-col items-center gap-0.5 text-xs ${tab === "create" ? "text-amber-400 font-bold" : "text-slate-400 font-semibold"}`;
+
+      if (tab !== "studio") currentProject = null;
+      window.scrollTo(0, 0);
+    }
+
+    function toggleChannelModal(show) {
+      document.getElementById("channelModal").classList.toggle("hidden", !show);
+    }
+
+    async function saveNewChannel() {
+      const name = document.getElementById("newChName").value.trim();
+      const handle = document.getElementById("newChHandle").value.trim();
+      const niche = document.getElementById("newChNiche").value.trim() || "general_info";
+      if (!name || !handle) return showToast("Name ar Handle likhun", "error");
+      const { error } = await sb.from("channels").insert({ name, handle, niche });
+      if (error) return showToast(error.message, "error");
+      toggleChannelModal(false);
+      document.getElementById("newChName").value = "";
+      document.getElementById("newChHandle").value = "";
+      showToast("Channel added!", "success");
+      await loadChannels();
+    }
+
+    async function createAndGenerate() {
+      const channel_id = document.getElementById("channelSelect").value;
+      const topic = document.getElementById("topicInput").value.trim();
+      const category = document.getElementById("categorySelect").value;
+      const [format, durStr] = document.getElementById("formatSelect").value.split("|");
+      const target_duration_sec = parseInt(durStr, 10);
+
+      if (!channel_id) return showToast("Channel select korun", "error");
+      if (!topic) return showToast("Topic likhun", "error");
+
+      const btn = document.getElementById("generateBtn");
+      btn.disabled = true;
+      btn.textContent = "⏳ Gemini research & script banachhe...";
+
+      try {
+        const { data: topicRow, error: insErr } = await sb
+          .from("topics_queue")
+          .insert({ channel_id, topic, category, format, target_duration_sec })
+          .select("id")
+          .single();
+
+        if (insErr) throw insErr;
+
+        const { data: fnData, error: fnErr } = await sb.functions.invoke("generate-research-script", {
+          body: { topic_id: topicRow.id }
+        });
+
+        if (fnErr) throw fnErr;
+        if (!fnData?.success) throw new Error(fnData?.error || "Script generation failed");
+
+        document.getElementById("topicInput").value = "";
+        showToast("✅ Script ready!", "success");
+        await loadProjects();
+        openStudio(fnData.project.id);
+      } catch (err) {
+        showToast("Error: " + (err.message || err), "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✨ Generate AI Research & Script";
+      }
+    }
+
+    function openStudio(projectId) {
+      const found = projects.find(p => p.id === projectId);
+      if (!found) return;
+      currentProject = JSON.parse(JSON.stringify(found));
+      recordedBlob = null;
+      document.getElementById("recordedPreviewBox").classList.add("hidden");
+
+      renderStudioHeaderAndVideo();
+
+      document.getElementById("editYtTitle").value = currentProject.yt_title || "";
+      document.getElementById("editYtDesc").value = currentProject.yt_description || "";
+
+      // Voiceover UI
+      updateVoiceUiState();
+
+      // BGM dropdown
+      const bgmCard = document.getElementById("bgmCard");
+      if (audioAssets.length > 0) {
+        bgmCard.classList.remove("hidden");
+        const sel = document.getElementById("bgmSelect");
+        sel.innerHTML = `<option value="">No Background Music</option>` +
+          audioAssets.map(a => `<option value="${esc(a.id)}" ${currentProject.music_asset_id === a.id ? "selected" : ""}>${esc(a.name)} (${esc(a.mood || "music")})</option>`).join("");
+      } else {
+        bgmCard.classList.add("hidden");
+      }
+
+      renderScenesEditor();
+      openTab("studio");
+    }
+
+    function renderStudioHeaderAndVideo() {
+      const statusEl = document.getElementById("studioStatus");
+      statusEl.outerHTML = statusBadgeHtml(currentProject.status).replace("<span ", '<span id="studioStatus" ');
+      document.getElementById("studioChannel").textContent = currentProject.channels?.handle || "";
+
+      const errBox = document.getElementById("studioErrorBox");
+      if (currentProject.error_log) {
+        errBox.textContent = "Error: " + currentProject.error_log;
+        errBox.classList.remove("hidden");
+      } else {
+        errBox.classList.add("hidden");
+      }
+
+      const vCard = document.getElementById("videoPreviewCard");
+      if (currentProject.rendered_video_url) {
+        const freshUrl = currentProject.rendered_video_url.split("?")[0] + "?v=" + Date.now();
+        document.getElementById("videoPlayer").src = freshUrl;
+        document.getElementById("downloadVideoLink").href = freshUrl;
+        vCard.classList.remove("hidden");
+      } else {
+        vCard.classList.add("hidden");
+      }
+    }
+
+    function renderScenesEditor() {
+      const container = document.getElementById("scenesContainer");
+      const scenes = currentProject.scenes_json?.scenes || [];
+      container.innerHTML = scenes.map((sc, idx) => {
+        const data = sc.data || {};
+        const textFields = Object.entries(data)
+          .filter(([k, v]) => typeof v === "string")
+          .map(([k, v]) => `
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-0.5 capitalize">${esc(k.replace(/_/g, " "))}</label>
+              <input data-scene="${idx}" data-field="${esc(k)}" value="${esc(v)}"
+                class="scene-data-input w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white" />
+            </div>
+          `).join("");
+
+        let listFields = "";
+        ["points", "steps", "rows", "items"].forEach(arrKey => {
+          if (Array.isArray(data[arrKey])) {
+            listFields += data[arrKey].map((item, i) => `
+              <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-700/70 space-y-1.5">
+                <div class="text-[11px] font-bold text-amber-300">${esc(arrKey)} #${i + 1}</div>
+                ${Object.entries(item).map(([ik, iv]) => `
+                  <input data-scene="${idx}" data-arr="${arrKey}" data-item="${i}" data-key="${esc(ik)}" value="${esc(iv)}" placeholder="${esc(ik)}"
+                    class="scene-arr-input w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-100" />
+                `).join("")}
+              </div>
+            `).join("");
+          }
+        });
+
+        return `
+          <div class="glass rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-white">Scene ${idx + 1}</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 font-semibold">${esc(sc.type)}</span>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Bengali Voiceover Narration</label>
+              <textarea data-scene="${idx}" rows="2"
+                class="scene-narration w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">${esc(sc.narration_segment || "")}</textarea>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Pexels Video Search Query (English)</label>
+              <input data-scene="${idx}" value="${esc(sc.stock_query || "")}"
+                class="scene-stock w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200" />
+            </div>
+            <div class="space-y-2 pt-1 border-t border-slate-700/50">
+              ${textFields}
+              ${listFields}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function collectStudioEdits() {
+      const scenes = currentProject.scenes_json?.scenes || [];
+      document.querySelectorAll(".scene-narration").forEach(el => {
+        scenes[el.dataset.scene].narration_segment = el.value.trim();
+      });
+      document.querySelectorAll(".scene-stock").forEach(el => {
+        scenes[el.dataset.scene].stock_query = el.value.trim();
+      });
+      document.querySelectorAll(".scene-data-input").forEach(el => {
+        scenes[el.dataset.scene].data[el.dataset.field] = el.value;
+      });
+      document.querySelectorAll(".scene-arr-input").forEach(el => {
+        const s = scenes[el.dataset.scene];
+        const orig = s.data[el.dataset.arr][el.dataset.item][el.dataset.key];
+        s.data[el.dataset.arr][el.dataset.item][el.dataset.key] = typeof orig === "number" ? Number(el.value) : el.value;
+      });
+
+      const fullScript = scenes.map((s, i) => `[SCENE ${i + 1}] ${s.narration_segment || ""}`).join(" ");
+      const bgmSel = document.getElementById("bgmSelect");
+      return {
+        yt_title: document.getElementById("editYtTitle").value.trim(),
+        yt_description: document.getElementById("editYtDesc").value.trim(),
+        voiceover_script: fullScript,
+        scenes_json: currentProject.scenes_json,
+        music_asset_id: bgmSel && !document.getElementById("bgmCard").classList.contains("hidden") ? (bgmSel.value || null) : currentProject.music_asset_id
+      };
+    }
+
+    async function saveProjectEdits(silent = false) {
+      if (!currentProject) return false;
+      const btn = document.getElementById("saveEditsBtn");
+      btn.disabled = true;
+      const updates = collectStudioEdits();
+      const { error } = await sb.from("video_projects").update(updates).eq("id", currentProject.id);
+      btn.disabled = false;
+      if (error) {
+        showToast("Save failed: " + error.message, "error");
+        return false;
+      }
+      Object.assign(currentProject, updates);
+      if (!silent) showToast("Edits saved!", "success");
+      loadProjects(true);
+      return true;
+    }
+
+    async function triggerRender() {
+      if (!currentProject) return;
+      const saved = await saveProjectEdits(true);
+      if (!saved) return;
+
+      const btn = document.getElementById("renderTriggerBtn");
+      btn.disabled = true;
+      btn.textContent = "⏳ Triggering...";
+
+      try {
+        const { data, error } = await sb.functions.invoke("trigger-render", {
+          body: { project_id: currentProject.id }
+        });
+        if (error) throw error;
+        if (!data?.success) throw new Error(data?.error || "Render trigger failed");
+
+        currentProject.status = "rendering";
+        currentProject.error_log = null;
+        renderStudioHeaderAndVideo();
+        showToast("🚀 Cloud render shuru hoyeche! ~1 min wait korun.", "success");
+        loadProjects(true);
+      } catch (err) {
+        showToast("Trigger error: " + (err.message || err), "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "🚀 1-Click Render Video";
+      }
+    }
+
+    function copyMeta() {
+      const txt = document.getElementById("editYtTitle").value + "\n\n" + document.getElementById("editYtDesc").value;
+      navigator.clipboard.writeText(txt).then(() => showToast("Title & Description copied!", "success"));
+    }
+
+    // === VOICEOVER FUNCTIONS ===
+    function updateVoiceUiState() {
+      const hasCustom = !!currentProject.voiceover_audio_url;
+      document.getElementById("voModeBadge").textContent = hasCustom ? "🎤 Custom Voice" : "🤖 AI Bengali TTS";
+      document.getElementById("btnAiVoice").className =
+        `py-2 rounded-xl text-xs font-bold border ${!hasCustom ? "bg-amber-500/20 border-amber-500 text-amber-300" : "bg-slate-900 border-slate-700 text-slate-400"}`;
+      document.getElementById("btnCustomVoice").className =
+        `py-2 rounded-xl text-xs font-bold border ${hasCustom ? "bg-amber-500/20 border-amber-500 text-amber-300" : "bg-slate-900 border-slate-700 text-slate-400"}`;
+
+      document.getElementById("customVoicePanel").classList.toggle("hidden", !hasCustom);
+      const exBox = document.getElementById("existingVoBox");
+      if (hasCustom) {
+        exBox.classList.remove("hidden");
+        document.getElementById("existingVoPlayer").src = currentProject.voiceover_audio_url;
+      } else {
+        exBox.classList.add("hidden");
+      }
+    }
+
+    async function setAiVoiceMode() {
+      const { error } = await sb.from("video_projects").update({ voiceover_audio_url: null }).eq("id", currentProject.id);
+      if (error) return showToast(error.message, "error");
+      currentProject.voiceover_audio_url = null;
+      updateVoiceUiState();
+      showToast("AI Bengali Voice selected", "success");
+    }
+
+    function showCustomVoicePanel() {
+      document.getElementById("customVoicePanel").classList.remove("hidden");
+      document.getElementById("btnCustomVoice").className = "py-2 rounded-xl text-xs font-bold border bg-amber-500/20 border-amber-500 text-amber-300";
+      document.getElementById("btnAiVoice").className = "py-2 rounded-xl text-xs font-bold border bg-slate-900 border-slate-700 text-slate-400";
+    }
+
+    async function toggleRecording() {
+      const btn = document.getElementById("recordToggleBtn");
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        clearInterval(recTimerInterval);
+        btn.textContent = "● Start Mic Recording";
+        btn.classList.replace("bg-slate-700", "bg-red-600");
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeType = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : (MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "");
+        mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+        recordedChunks = [];
+        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          recordedBlob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+          document.getElementById("recordedAudioPlayer").src = URL.createObjectURL(recordedBlob);
+          document.getElementById("recordedPreviewBox").classList.remove("hidden");
+        };
+        mediaRecorder.start();
+        recSeconds = 0;
+        document.getElementById("recordTimer").textContent = "00:00";
+        recTimerInterval = setInterval(() => {
+          recSeconds++;
+          const m = String(Math.floor(recSeconds / 60)).padStart(2, "0");
+          const s = String(recSeconds % 60).padStart(2, "0");
+          document.getElementById("recordTimer").textContent = `${m}:${s}`;
+        }, 1000);
+        btn.textContent = "■ Stop Recording";
+        btn.classList.replace("bg-red-600", "bg-slate-700");
+      } catch (err) {
+        showToast("Mic permission denied: " + err.message, "error");
+      }
+    }
+
+    async function uploadVoiceBlob(blob, forcedExt = null) {
+      const ext = forcedExt || (blob.type.includes("mp4") ? "m4a" : (blob.type.includes("mpeg") ? "mp3" : "webm"));
+      const filePath = `${currentProject.id}.${ext}`;
+      const { error: upErr } = await sb.storage.from("voiceovers").upload(filePath, blob, {
+        upsert: true,
+        contentType: blob.type || "audio/webm"
+      });
+      if (upErr) throw upErr;
+
+      const { data: pub } = sb.storage.from("voiceovers").getPublicUrl(filePath);
+      const finalUrl = `${pub.publicUrl}?v=${Date.now()}`;
+      const { error: dbErr } = await sb.from("video_projects").update({ voiceover_audio_url: finalUrl }).eq("id", currentProject.id);
+      if (dbErr) throw dbErr;
+
+      currentProject.voiceover_audio_url = finalUrl;
+      updateVoiceUiState();
+      loadProjects(true);
+    }
+
+    async function uploadRecordedVoice() {
+      if (!recordedBlob) return;
+      const btn = document.getElementById("uploadRecBtn");
+      btn.disabled = true;
+      btn.textContent = "Uploading...";
+      try {
+        await uploadVoiceBlob(recordedBlob);
+        document.getElementById("recordedPreviewBox").classList.add("hidden");
+        showToast("🎤 Voiceover saved to project!", "success");
+      } catch (err) {
+        showToast("Upload failed: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "⬆ Save This Recording to Project";
+      }
+    }
+
+    async function uploadVoiceFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const ext = file.name.split(".").pop()?.toLowerCase() || "mp3";
+      showToast("Uploading audio file...", "info");
+      try {
+        await uploadVoiceBlob(file, ext);
+        showToast("🎤 Audio file saved!", "success");
+      } catch (err) {
+        showToast("Upload failed: " + err.message, "error");
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
