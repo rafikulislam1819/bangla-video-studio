@@ -38,7 +38,7 @@
       <div class="text-center mb-6">
         <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-2xl">🎬</div>
         <h1 class="text-xl font-bold text-white">Bangla Video Studio</h1>
-        <p class="text-xs text-slate-400 mt-1">AI Auto-Director • Scene Sync • Auto Bangla Subtitles</p>
+        <p class="text-xs text-slate-400 mt-1">Cinematic Full-HD Footage • AI Auto-Director • Bangla Subtitles</p>
       </div>
       <form id="loginForm" class="space-y-4">
         <div>
@@ -189,6 +189,14 @@
 
         <!-- COLLAPSIBLE MANUAL CUSTOMIZE PANEL -->
         <div id="manualVisualPanel" class="hidden space-y-3 pt-3 border-t border-slate-700/60">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Visual Layout Mode</label>
+            <select id="visualLayoutSelect" onchange="onVisualSettingChanged(true)"
+              class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
+              <option value="cinematic">🎥 Cinematic Real Footage (Full-Screen HD)</option>
+              <option value="infographic">📊 Classic Infographic Cards</option>
+            </select>
+          </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label class="block text-[11px] font-semibold text-slate-300 mb-1">Animation Style</label>
@@ -488,6 +496,7 @@
     };
 
     const DEFAULT_VIDEO_SETTINGS = {
+      visual_layout: "cinematic",
       animation_style: "dynamic",
       transition_style: "fade",
       subtitles_enabled: true,
@@ -501,6 +510,7 @@
       "bn-BD-PradeepNeural": "🇧🇩 Pradeep",
       "bn-BD-NabanitaNeural": "🇧🇩 Nabanita"
     };
+    const LAYOUT_LABELS = { cinematic: "🎥 Cinematic HD", infographic: "📊 Infographic" };
     const ANIM_LABELS = { dynamic: "⚡ Dynamic", subtle: "🌙 Subtle", off: "⏹ Static" };
     const TRANS_LABELS = { fade: "🎞 Crossfade", slideleft: "⬅ Slide Left", wipeup: "⬆ Wipe Up", fadeblack: "🎬 Dark Dip", none: "✂ Cut" };
     const SUB_LABELS = { karaoke_pill: "🔥 Karaoke Pill", bold_outline: "✨ Bold Outline", classic_box: "📦 Classic Box" };
@@ -578,7 +588,7 @@
           label: "Awareness & Urgent Style",
           reason: "Urgent topic bujhe bold voice, crisp Slide Left transition ar Karaoke Highlight captions set kora hoyeche.",
           voice: { ai_voice: "bn-IN-BashkarNeural", ai_rate: isLong ? "+4%" : "+10%", ai_pitch: isLong ? "+0Hz" : "+2Hz", scene_pause_sec: isLong ? 0.35 : 0.25, studio_mastering: true },
-          video: { animation_style: "dynamic", transition_style: "slideleft", subtitles_enabled: true, subtitle_style: "karaoke_pill", subtitle_size: isLong ? "normal" : "large" }
+          video: { visual_layout: "cinematic", animation_style: "dynamic", transition_style: "slideleft", subtitles_enabled: true, subtitle_style: "karaoke_pill", subtitle_size: isLong ? "normal" : "large" }
         };
       }
       if (profile === "travel") {
@@ -587,16 +597,16 @@
           label: "Travel & Visual Vlog Style",
           reason: "Travel video-r footage bhalo dekhanor jonno Smooth Crossfade ar clean Bold Outline captions set kora hoyeche.",
           voice: { ai_voice: "bn-IN-TanishaaNeural", ai_rate: "+4%", ai_pitch: "+0Hz", scene_pause_sec: 0.35, studio_mastering: true },
-          video: { animation_style: "dynamic", transition_style: "fade", subtitles_enabled: true, subtitle_style: "bold_outline", subtitle_size: "normal" }
+          video: { visual_layout: "cinematic", animation_style: "dynamic", transition_style: "fade", subtitles_enabled: true, subtitle_style: "bold_outline", subtitle_size: "normal" }
         };
       }
       if (profile === "documentary") {
         return {
           profile,
           label: "Documentary & Storytelling Style",
-          reason: "History/Psychology mood onujayi deep documentary voice, Cinematic Dark Dip ar Classic Box captions set kora hoyeche.",
-          voice: { ai_voice: "bn-BD-PradeepNeural", ai_rate: "+0%", ai_pitch: "-3Hz", scene_pause_sec: 0.5, studio_mastering: true },
-          video: { animation_style: "subtle", transition_style: "fadeblack", subtitles_enabled: true, subtitle_style: "classic_box", subtitle_size: "normal" }
+          reason: "Cinematic Full-HD real footage, multi-cut B-roll, deep documentary voice ar clean Bold Outline captions ready kora hoyeche.",
+          voice: { ai_voice: "bn-BD-PradeepNeural", ai_rate: "+2%", ai_pitch: "-2Hz", scene_pause_sec: 0.45, studio_mastering: true },
+          video: { visual_layout: "cinematic", animation_style: "dynamic", transition_style: "fadeblack", subtitles_enabled: true, subtitle_style: "bold_outline", subtitle_size: "normal" }
         };
       }
       if (profile === "tech_finance") {
@@ -605,7 +615,7 @@
           label: "Tech & Finance Explainer Style",
           reason: "Information-rich topic-er jonno crisp explainer voice, Wipe Up transition ar Karaoke Pill captions set kora hoyeche.",
           voice: { ai_voice: "bn-IN-BashkarNeural", ai_rate: isLong ? "+6%" : "+10%", ai_pitch: "+0Hz", scene_pause_sec: isLong ? 0.35 : 0.25, studio_mastering: true },
-          video: { animation_style: "dynamic", transition_style: "wipeup", subtitles_enabled: true, subtitle_style: "karaoke_pill", subtitle_size: "normal" }
+          video: { visual_layout: "cinematic", animation_style: "dynamic", transition_style: "wipeup", subtitles_enabled: true, subtitle_style: "karaoke_pill", subtitle_size: "normal" }
         };
       }
       return {
@@ -613,7 +623,7 @@
         label: isLong ? "Long Explainer Auto Style" : "Shorts Viral Auto Style",
         reason: "Video length o script onujayi balanced voice pacing, Smooth Crossfade ar synced Bangla captions ready kora hoyeche.",
         voice: { ai_voice: "bn-IN-BashkarNeural", ai_rate: isLong ? "+4%" : "+6%", ai_pitch: "+0Hz", scene_pause_sec: isLong ? 0.4 : 0.35, studio_mastering: true },
-        video: { animation_style: isLong ? "subtle" : "dynamic", transition_style: "fade", subtitles_enabled: true, subtitle_style: isLong ? "classic_box" : "karaoke_pill", subtitle_size: "normal" }
+        video: { visual_layout: "cinematic", animation_style: "dynamic", transition_style: "fade", subtitles_enabled: true, subtitle_style: isLong ? "bold_outline" : "karaoke_pill", subtitle_size: "normal" }
       };
     }
 
@@ -970,6 +980,7 @@
       if (!currentProject) return;
       const { voice: vs, video: vc } = ensureProjectSettings(currentProject, currentTopicMeta);
 
+      setSelectVal("visualLayoutSelect", vc.visual_layout, "cinematic");
       setSelectVal("animStyleSelect", vc.animation_style, "dynamic");
       setSelectVal("transStyleSelect", vc.transition_style, "fade");
       document.getElementById("subtitlesToggle").checked = vc.subtitles_enabled !== false;
@@ -1014,6 +1025,7 @@
       }
 
       const chips = [
+        LAYOUT_LABELS[vc.visual_layout] || "🎥 Cinematic HD",
         ANIM_LABELS[vc.animation_style] || "⚡ Dynamic",
         TRANS_LABELS[vc.transition_style] || "🎞 Crossfade",
         vc.subtitles_enabled ? (SUB_LABELS[vc.subtitle_style] || "🔥 Karaoke Pill") : "💬 CC OFF",
@@ -1060,6 +1072,7 @@
     function onVisualSettingChanged(isUserChange = false) {
       if (!currentProject) return;
       const vc = currentProject.scenes_json.video_settings || { ...DEFAULT_VIDEO_SETTINGS };
+      vc.visual_layout = document.getElementById("visualLayoutSelect").value;
       vc.animation_style = document.getElementById("animStyleSelect").value;
       vc.transition_style = document.getElementById("transStyleSelect").value;
       vc.subtitles_enabled = document.getElementById("subtitlesToggle").checked;
