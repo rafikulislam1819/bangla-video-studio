@@ -38,7 +38,7 @@
       <div class="text-center mb-6">
         <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-2xl">🎬</div>
         <h1 class="text-xl font-bold text-white">Bangla Video Studio</h1>
-        <p class="text-xs text-slate-400 mt-1">Scene-Synced Voiceover, AI Voice Studio &amp; 1-Click Render</p>
+        <p class="text-xs text-slate-400 mt-1">Animations, Transitions, Bangla Subtitles &amp; Voice Sync</p>
       </div>
       <form id="loginForm" class="space-y-4">
         <div>
@@ -131,7 +131,7 @@
       </div>
     </main>
 
-    <!-- TAB 3: PROJECT STUDIO (EDIT, VOICE STUDIO, RENDER) -->
+    <!-- TAB 3: PROJECT STUDIO (EDIT, VOICE STUDIO, VISUALS & SUBTITLES, RENDER) -->
     <main id="studioTab" class="hidden flex-1 p-4 space-y-4 pb-28">
       <!-- Status & Error -->
       <div class="glass rounded-2xl p-4 space-y-2">
@@ -154,6 +154,74 @@
         </div>
       </div>
 
+      <!-- VISUAL EDITING, TRANSITIONS & BANGLA SUBTITLES STUDIO -->
+      <div class="glass rounded-2xl p-4 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-amber-400">✨ Video Effects &amp; Bangla Subtitles</h3>
+          <span id="visualBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">CC ON</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Animation Style</label>
+            <select id="animStyleSelect" onchange="onVisualSettingChanged()"
+              class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
+              <option value="dynamic">⚡ Dynamic Smooth</option>
+              <option value="subtle">🌙 Subtle Fade</option>
+              <option value="off">⏹ Static (Off)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Scene Transition</label>
+            <select id="transStyleSelect" onchange="onVisualSettingChanged()"
+              class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
+              <option value="fade">🎞 Smooth Crossfade</option>
+              <option value="slideleft">⬅ Slide Left</option>
+              <option value="wipeup">⬆ Wipe Up</option>
+              <option value="fadeblack">🎬 Cinematic Dark Dip</option>
+              <option value="none">✂ Hard Cut</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 cursor-pointer">
+          <div>
+            <div class="text-xs font-bold text-white">💬 Auto Bangla Subtitles</div>
+            <div class="text-[10px] text-slate-400">Voice-er sathe sync kora Bangla captions (Shorts safe zone)</div>
+          </div>
+          <input id="subtitlesToggle" type="checkbox" checked onchange="onVisualSettingChanged()"
+            class="w-5 h-5 accent-amber-500 rounded" />
+        </label>
+
+        <div id="subtitleOptionsRow" class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Subtitle Style</label>
+            <select id="subStyleSelect" onchange="onVisualSettingChanged()"
+              class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
+              <option value="karaoke_pill">🔥 Karaoke Highlight Pill</option>
+              <option value="bold_outline">✨ Bold Outline (No Box)</option>
+              <option value="classic_box">📦 Classic Dark Box</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Subtitle Size</label>
+            <select id="subSizeSelect" onchange="onVisualSettingChanged()"
+              class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
+              <option value="normal">Normal (36px)</option>
+              <option value="large">Large (42px)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Live Mini Preview of Bangla Subtitle Style -->
+        <div id="subPreviewBar" class="rounded-xl bg-slate-950/90 border border-slate-800 p-3 flex flex-col items-center gap-1">
+          <span class="text-[10px] text-slate-500 uppercase tracking-wider">Subtitle Preview</span>
+          <div id="subPreviewPill" class="px-4 py-1.5 rounded-xl text-sm font-extrabold text-center transition">
+            <span>টাকা ফেরত</span> <span class="text-yellow-400">পাওয়ার</span> <span class="text-slate-300">নিশ্চিত উপায়</span>
+          </div>
+        </div>
+      </div>
+
       <!-- VOICEOVER & AI VOICE STUDIO -->
       <div class="glass rounded-2xl p-4 space-y-3.5">
         <div class="flex items-center justify-between">
@@ -173,9 +241,8 @@
           </button>
         </div>
 
-        <!-- PANEL A: SCENE-BY-SCENE RECORDING (100% EXACT SYNC) -->
+        <!-- PANEL A: SCENE-BY-SCENE RECORDING -->
         <div id="sceneMicPanel" class="hidden space-y-3 pt-2 border-t border-slate-700/60">
-          <!-- Progress + Font Controls -->
           <div class="flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
             <div>
               <div id="sceneSyncProgressText" class="text-xs font-extrabold text-emerald-400">0 / 0 Scenes Confirmed</div>
@@ -187,7 +254,6 @@
             </div>
           </div>
 
-          <!-- Play All Confirmed Button -->
           <div id="playAllRow" class="hidden flex items-center gap-2">
             <button id="playAllBtn" type="button" onclick="togglePlayAllScenes()"
               class="flex-1 py-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-xs font-extrabold">
@@ -195,10 +261,8 @@
             </button>
           </div>
 
-          <!-- Scene Recorder Cards -->
           <div id="sceneRecorderList" class="space-y-3"></div>
 
-          <!-- Optional 1-Take Full File Upload Accordion -->
           <details class="rounded-xl bg-slate-900/60 border border-slate-800 p-3">
             <summary class="text-xs font-semibold text-slate-400 cursor-pointer">📁 Optional: Full 1-Take Audio File Upload (.mp3 / .m4a)</summary>
             <div class="mt-3 space-y-2">
@@ -229,10 +293,10 @@
           <div>
             <label class="block text-[11px] font-semibold text-slate-300 mb-1.5">Quick Style Preset</label>
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="applyAiPreset('shorts')" class="preset-btn py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-[11px] font-bold text-slate-200">⚡ Shorts Energetic</button>
-              <button type="button" onclick="applyAiPreset('doc')" class="preset-btn py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-[11px] font-bold text-slate-200">🎬 Deep Documentary</button>
-              <button type="button" onclick="applyAiPreset('news')" class="preset-btn py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-[11px] font-bold text-slate-200">📰 Crisp Explainer</button>
-              <button type="button" onclick="applyAiPreset('calm')" class="preset-btn py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-[11px] font-bold text-slate-200">🌙 Calm Story</button>
+              <button type="button" onclick="applyAiPreset('shorts')" class="py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-[11px] font-bold text-slate-200">⚡ Shorts Energetic</button>
+              <button type="button" onclick="applyAiPreset('doc')" class="py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-[11px] font-bold text-slate-200">🎬 Deep Documentary</button>
+              <button type="button" onclick="applyAiPreset('news')" class="py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-[11px] font-bold text-slate-200">📰 Crisp Explainer</button>
+              <button type="button" onclick="applyAiPreset('calm')" class="py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-[11px] font-bold text-slate-200">🌙 Calm Story</button>
             </div>
           </div>
 
@@ -367,17 +431,14 @@
     let pollTimer = null;
     let teleFontSize = 17;
 
-    // Scene-by-scene recording state
     let activeRecSceneIdx = null;
     let mediaRecorder = null;
     let recChunks = [];
     let recTimerInterval = null;
     let recSeconds = 0;
-    // Draft takes per scene index: { [idx]: { blob, url, durText } }
     let sceneDrafts = {};
     let uploadingSceneIdx = null;
 
-    // Sequential "Play All" player
     let playAllActive = false;
     let playAllAudio = null;
     let playAllPlayingIdx = null;
@@ -389,6 +450,14 @@
       ai_pitch: "+1Hz",
       scene_pause_sec: 0.35,
       studio_mastering: true
+    };
+
+    const DEFAULT_VIDEO_SETTINGS = {
+      animation_style: "dynamic",
+      transition_style: "fade",
+      subtitles_enabled: true,
+      subtitle_style: "karaoke_pill",
+      subtitle_size: "normal"
     };
 
     function showToast(msg, type = "info") {
@@ -434,6 +503,14 @@
         else merged.mode = "ai";
       }
       proj.scenes_json.voice_settings = merged;
+      return merged;
+    }
+
+    function ensureVideoSettings(proj) {
+      if (!proj.scenes_json) proj.scenes_json = { scenes: [] };
+      const existing = proj.scenes_json.video_settings || {};
+      const merged = { ...DEFAULT_VIDEO_SETTINGS, ...existing };
+      proj.scenes_json.video_settings = merged;
       return merged;
     }
 
@@ -658,15 +735,16 @@
 
       currentProject = JSON.parse(JSON.stringify(found));
       ensureVoiceSettings(currentProject);
+      ensureVideoSettings(currentProject);
 
       renderStudioHeaderAndVideo();
       document.getElementById("editYtTitle").value = currentProject.yt_title || "";
       document.getElementById("editYtDesc").value = currentProject.yt_description || "";
 
+      syncVisualControlsFromState();
       syncAiControlsFromState();
       renderVoiceStudioUI();
 
-      // BGM dropdown
       const bgmCard = document.getElementById("bgmCard");
       if (audioAssets.length > 0) {
         bgmCard.classList.remove("hidden");
@@ -705,6 +783,68 @@
       }
     }
 
+    function setSelectVal(id, val, fallback) {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      const exists = Array.from(sel.options).some(o => o.value === val);
+      sel.value = exists ? val : fallback;
+    }
+
+    // ==============================================
+    // VIDEO EFFECTS, TRANSITIONS & SUBTITLE CONTROLS
+    // ==============================================
+    function syncVisualControlsFromState() {
+      const vc = ensureVideoSettings(currentProject);
+      setSelectVal("animStyleSelect", vc.animation_style, "dynamic");
+      setSelectVal("transStyleSelect", vc.transition_style, "fade");
+      document.getElementById("subtitlesToggle").checked = vc.subtitles_enabled !== false;
+      setSelectVal("subStyleSelect", vc.subtitle_style, "karaoke_pill");
+      setSelectVal("subSizeSelect", vc.subtitle_size, "normal");
+      updateVisualPreviewUI();
+    }
+
+    function onVisualSettingChanged() {
+      if (!currentProject) return;
+      const vc = ensureVideoSettings(currentProject);
+      vc.animation_style = document.getElementById("animStyleSelect").value;
+      vc.transition_style = document.getElementById("transStyleSelect").value;
+      vc.subtitles_enabled = document.getElementById("subtitlesToggle").checked;
+      vc.subtitle_style = document.getElementById("subStyleSelect").value;
+      vc.subtitle_size = document.getElementById("subSizeSelect").value;
+      updateVisualPreviewUI();
+    }
+
+    function updateVisualPreviewUI() {
+      if (!currentProject) return;
+      const vc = ensureVideoSettings(currentProject);
+      const subOn = vc.subtitles_enabled !== false;
+
+      const badge = document.getElementById("visualBadge");
+      badge.textContent = subOn ? "CC ON" : "CC OFF";
+      badge.className = subOn
+        ? "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+        : "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700";
+
+      document.getElementById("subtitleOptionsRow").classList.toggle("hidden", !subOn);
+      document.getElementById("subPreviewBar").classList.toggle("hidden", !subOn);
+
+      const pill = document.getElementById("subPreviewPill");
+      const sizeCls = vc.subtitle_size === "large" ? "text-base" : "text-sm";
+      if (vc.subtitle_style === "karaoke_pill") {
+        pill.className = `px-4 py-1.5 rounded-xl font-extrabold text-center bg-slate-900 border-2 border-amber-500/80 shadow ${sizeCls}`;
+        pill.style.textShadow = "none";
+        pill.innerHTML = `<span class="text-white">টাকা ফেরত</span> <span class="text-yellow-400">পাওয়ার</span> <span class="text-slate-300">নিশ্চিত উপায়</span>`;
+      } else if (vc.subtitle_style === "bold_outline") {
+        pill.className = `px-3 py-1 font-extrabold text-center ${sizeCls}`;
+        pill.style.textShadow = "0 2px 6px rgba(0,0,0,0.95), 0 0 2px #000";
+        pill.innerHTML = `<span class="text-white">টাকা ফেরত</span> <span class="text-yellow-400">পাওয়ার</span> <span class="text-slate-200">নিশ্চিত উপায়</span>`;
+      } else {
+        pill.className = `px-4 py-1.5 rounded-xl font-extrabold text-center bg-slate-900 border border-slate-700 text-white ${sizeCls}`;
+        pill.style.textShadow = "none";
+        pill.innerHTML = `টাকা ফেরত পাওয়ার নিশ্চিত উপায়`;
+      }
+    }
+
     // ==============================================
     // VOICEOVER STUDIO (SCENE-BY-SCENE + AI STUDIO)
     // ==============================================
@@ -715,13 +855,6 @@
       setSelectVal("aiPitchSelect", vs.ai_pitch, "+0Hz");
       setSelectVal("scenePauseSelect", String(vs.scene_pause_sec ?? 0.35), "0.35");
       document.getElementById("studioMasteringToggle").checked = vs.studio_mastering !== false;
-    }
-
-    function setSelectVal(id, val, fallback) {
-      const sel = document.getElementById(id);
-      if (!sel) return;
-      const exists = Array.from(sel.options).some(o => o.value === val);
-      sel.value = exists ? val : fallback;
     }
 
     function onAiSettingChanged() {
@@ -765,6 +898,7 @@
     async function saveVoiceSettingsToDb(silent = false) {
       if (!currentProject) return;
       onAiSettingChanged();
+      onVisualSettingChanged();
       const vs = ensureVoiceSettings(currentProject);
       const payload = { scenes_json: currentProject.scenes_json };
       if (vs.mode === "ai") {
@@ -773,7 +907,7 @@
       }
       const { error } = await sb.from("video_projects").update(payload).eq("id", currentProject.id);
       if (error) return showToast("Save error: " + error.message, "error");
-      if (!silent) showToast("✅ AI Voice Studio settings saved!", "success");
+      if (!silent) showToast("✅ Studio settings saved!", "success");
       loadProjects(true);
     }
 
@@ -801,7 +935,6 @@
         document.getElementById("voModeBadge").textContent = "🤖 AI Voice Studio";
       }
 
-      // Full file preview inside optional details
       const exFullBox = document.getElementById("existingFullVoBox");
       if (currentProject.voiceover_audio_url) {
         exFullBox.classList.remove("hidden");
@@ -937,10 +1070,7 @@
 
     async function startSceneRecording(idx) {
       stopPlayAll();
-      if (activeRecSceneIdx !== null) {
-        stopActiveRecording(true);
-      }
-      // Clear any previous draft for this scene
+      if (activeRecSceneIdx !== null) stopActiveRecording(true);
       if (sceneDrafts[idx]?.url) {
         URL.revokeObjectURL(sceneDrafts[idx].url);
         delete sceneDrafts[idx];
@@ -1105,7 +1235,6 @@
       loadProjects(true);
     }
 
-    // Play All Confirmed Scenes sequentially
     function togglePlayAllScenes() {
       if (playAllActive) {
         stopPlayAll();
@@ -1154,7 +1283,6 @@
       if (currentProject) renderSceneRecorderCards();
     }
 
-    // Optional Full 1-Take Audio Upload
     async function uploadFullVoiceFile(event) {
       const file = event.target.files?.[0];
       if (!file || !currentProject) return;
@@ -1259,6 +1387,7 @@
 
     function collectStudioEdits() {
       onAiSettingChanged();
+      onVisualSettingChanged();
       const scenes = currentProject.scenes_json?.scenes || [];
       document.querySelectorAll(".scene-narration").forEach(el => {
         scenes[el.dataset.scene].narration_segment = el.value.trim();
@@ -1330,7 +1459,7 @@
         currentProject.status = "rendering";
         currentProject.error_log = null;
         renderStudioHeaderAndVideo();
-        showToast("🚀 Frame-synced Cloud Render shuru hoyeche! ~1 min wait korun.", "success");
+        showToast("🚀 Render shuru hoyeche (Animations + Subtitles)! ~1 min wait korun.", "success");
         loadProjects(true);
       } catch (err) {
         showToast("Trigger error: " + (err.message || err), "error");
