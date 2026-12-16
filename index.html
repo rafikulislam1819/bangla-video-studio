@@ -38,7 +38,7 @@
       <div class="text-center mb-6">
         <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-2xl">🎬</div>
         <h1 class="text-xl font-bold text-white">Bangla Video Studio</h1>
-        <p class="text-xs text-slate-400 mt-1">Adaptive Motion Graphics • Real Footage • AI Auto-Director</p>
+        <p class="text-xs text-slate-400 mt-1">Natural Gemini Voice • 30s Minimal Explainer • Motion Doc</p>
       </div>
       <form id="loginForm" class="space-y-4">
         <div>
@@ -117,7 +117,8 @@
           <div>
             <label class="block text-xs text-slate-300 mb-1">Format &amp; Duration</label>
             <select id="formatSelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white">
-              <option value="shorts|45">Shorts (45 sec)</option>
+              <option value="shorts|30">⚡ Shorts (30 sec — Crisp Explainer)</option>
+              <option value="shorts|45" selected>Shorts (45 sec)</option>
               <option value="shorts|60">Shorts (60 sec)</option>
               <option value="long|120">Mini Doc (2 min)</option>
               <option value="long|180">Documentary (3 min)</option>
@@ -200,6 +201,7 @@
             <label class="block text-[11px] font-semibold text-slate-300 mb-1">Visual Layout Mode</label>
             <select id="visualLayoutSelect" onchange="onVisualSettingChanged(true)"
               class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
+              <option value="minimal_explainer">⚡ Minimalist Explainer (30s Studio Spotlight)</option>
               <option value="motion_doc">🎬 Motion Documentary (Auto Mixed Canvases)</option>
               <option value="cinematic">🎥 Cinematic Real Footage (Full-Screen HD)</option>
               <option value="infographic">📊 Classic Infographic Cards</option>
@@ -337,8 +339,31 @@
           </div>
 
           <div id="aiManualControls" class="hidden space-y-3">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-300 mb-1">AI Voice Engine (Free)</label>
+                <select id="aiEngineSelect" onchange="onAiSettingChanged(true)"
+                  class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
+                  <option value="gemini_tts">✨ Gemini Natural (Human-like)</option>
+                  <option value="edge_tts">⚡ Clean Edge-TTS (0Hz)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-300 mb-1">Gemini Studio Voice</label>
+                <select id="geminiVoiceSelect" onchange="onAiSettingChanged(true)"
+                  class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
+                  <option value="Orus">🎙 Orus — Crisp Explainer Male</option>
+                  <option value="Charon">🎬 Charon — Deep Documentary Male</option>
+                  <option value="Fenrir">🔥 Fenrir — Bold Authoritative Male</option>
+                  <option value="Aoede">🌸 Aoede — Warm Storyteller Female</option>
+                  <option value="Kore">✨ Kore — Clear Modern Female</option>
+                  <option value="Puck">⚡ Puck — Energetic Shorts Male</option>
+                </select>
+              </div>
+            </div>
+
             <div>
-              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Bengali Neural Voice</label>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Fallback Edge-TTS Bengali Voice (Zero-Pitch Clean)</label>
               <select id="aiVoiceSelect" onchange="onAiSettingChanged(true)"
                 class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
                 <option value="bn-IN-BashkarNeural">🇮🇳 Bashkar — Indian Bengali Male (Clear &amp; Bold)</option>
@@ -505,10 +530,12 @@
 
     const DEFAULT_VOICE_SETTINGS = {
       mode: "ai",
+      ai_engine: "gemini_tts",
+      gemini_voice: "Orus",
       ai_voice: "bn-IN-BashkarNeural",
-      ai_rate: "+6%",
-      ai_pitch: "+1Hz",
-      scene_pause_sec: 0.35,
+      ai_rate: "+2%",
+      ai_pitch: "+0Hz",
+      scene_pause_sec: 0.32,
       studio_mastering: true
     };
 
@@ -528,7 +555,8 @@
       "bn-BD-PradeepNeural": "🇧🇩 Pradeep",
       "bn-BD-NabanitaNeural": "🇧🇩 Nabanita"
     };
-    const LAYOUT_LABELS = { motion_doc: "🎬 Motion Doc", cinematic: "🎥 Cinematic HD", infographic: "📊 Infographic" };
+    const LAYOUT_LABELS = { minimal_explainer: "⚡ 30s Minimal", motion_doc: "🎬 Motion Doc", cinematic: "🎥 Cinematic HD", infographic: "📊 Infographic" };
+    const GEMINI_VOICE_LABELS = { Orus: "✨ Gemini Orus", Charon: "✨ Gemini Charon", Fenrir: "✨ Gemini Fenrir", Aoede: "✨ Gemini Aoede", Kore: "✨ Gemini Kore", Puck: "✨ Gemini Puck" };
     const ANIM_LABELS = { dynamic: "⚡ Dynamic", subtle: "🌙 Subtle", off: "⏹ Static" };
     const TRANS_LABELS = { fade: "🎞 Crossfade", slideleft: "⬅ Slide Left", wipeup: "⬆ Wipe Up", fadeblack: "🎬 Dark Dip", none: "✂ Cut" };
     const SUB_LABELS = { karaoke_pill: "🔥 Karaoke Pill", bold_outline: "✨ Bold Outline", classic_box: "📦 Classic Box" };
@@ -574,8 +602,19 @@
       const targetDur = Number(topicMeta?.target_duration_sec || 0);
       const niche = String(proj.channels?.niche || "").trim().toLowerCase();
 
-      const estDur = targetDur || scenes.reduce((acc, s) => acc + Number(s.duration_sec || 6), 0);
+      const estDur = targetDur || scenes.reduce((acc, s) => acc + Number(s.duration_sec || 4.5), 0);
       const isLong = fmt === "long" || estDur >= 95;
+      const isCrisp30 = (targetDur > 0 && targetDur <= 36) || scenes.some(s => s.type === "StepChainBlock");
+
+      if (isCrisp30) {
+        return {
+          profile: "minimal_explainer",
+          label: "30s Minimalist Studio Explainer",
+          reason: "Warm spotlight canvas, step-by-step arrow progression, natural Gemini voice ar bottom progress dots ready kora hoyeche.",
+          voice: { ai_engine: "gemini_tts", gemini_voice: "Orus", ai_voice: "bn-IN-BashkarNeural", ai_rate: "+2%", ai_pitch: "+0Hz", scene_pause_sec: 0.28, studio_mastering: true },
+          video: { visual_layout: "minimal_explainer", animation_style: "dynamic", transition_style: "fade", subtitles_enabled: true, subtitle_style: "bold_outline", subtitle_size: "normal", sfx_enabled: true }
+        };
+      }
 
       const corpus = [
         topicMeta?.topic || "",
@@ -605,8 +644,8 @@
         return {
           profile,
           label: "Heritage & Documentary Motion Style",
-          reason: "Vintage parchment, blueprint grid, Polaroid archive photos, deep voice ar cinema SFX auto-ready kora hoyeche.",
-          voice: { ai_voice: "bn-BD-PradeepNeural", ai_rate: "+2%", ai_pitch: "-2Hz", scene_pause_sec: 0.35, studio_mastering: true },
+          reason: "Natural deep Gemini voice, vintage parchment, blueprint grid, Polaroid photos ar cinema SFX auto-ready kora hoyeche.",
+          voice: { ai_engine: "gemini_tts", gemini_voice: "Charon", ai_voice: "bn-BD-PradeepNeural", ai_rate: "+0%", ai_pitch: "+0Hz", scene_pause_sec: 0.36, studio_mastering: true },
           video: { visual_layout: "motion_doc", animation_style: "dynamic", transition_style: "fadeblack", subtitles_enabled: true, subtitle_style: "classic_box", subtitle_size: "normal", sfx_enabled: true }
         };
       }
@@ -614,8 +653,8 @@
         return {
           profile,
           label: "Urgent & Awareness Editorial Style",
-          reason: "Bold voice, suspense hook, HD footage, Slide Left transition, SFX ar Karaoke Highlight captions set kora hoyeche.",
-          voice: { ai_voice: "bn-IN-BashkarNeural", ai_rate: isLong ? "+4%" : "+10%", ai_pitch: isLong ? "+0Hz" : "+2Hz", scene_pause_sec: isLong ? 0.3 : 0.22, studio_mastering: true },
+          reason: "Bold natural Gemini voice, suspense hook, HD footage, Slide Left transition, SFX ar Karaoke captions set kora hoyeche.",
+          voice: { ai_engine: "gemini_tts", gemini_voice: "Fenrir", ai_voice: "bn-IN-BashkarNeural", ai_rate: "+4%", ai_pitch: "+0Hz", scene_pause_sec: 0.26, studio_mastering: true },
           video: { visual_layout: hasMotion ? "motion_doc" : "cinematic", animation_style: "dynamic", transition_style: "slideleft", subtitles_enabled: true, subtitle_style: "karaoke_pill", subtitle_size: isLong ? "normal" : "large", sfx_enabled: true }
         };
       }
@@ -623,8 +662,8 @@
         return {
           profile,
           label: "Cinematic Travel & Map Style",
-          reason: "Full-HD scenic footage, map pins, Polaroid highlights, Smooth Crossfade ar clean Bold Outline captions set kora hoyeche.",
-          voice: { ai_voice: "bn-IN-TanishaaNeural", ai_rate: "+4%", ai_pitch: "+0Hz", scene_pause_sec: 0.3, studio_mastering: true },
+          reason: "Warm natural Gemini storyteller voice, Full-HD scenic footage, map pins ar clean Bold Outline captions set kora hoyeche.",
+          voice: { ai_engine: "gemini_tts", gemini_voice: "Aoede", ai_voice: "bn-IN-TanishaaNeural", ai_rate: "+2%", ai_pitch: "+0Hz", scene_pause_sec: 0.32, studio_mastering: true },
           video: { visual_layout: "cinematic", animation_style: "dynamic", transition_style: "fade", subtitles_enabled: true, subtitle_style: "bold_outline", subtitle_size: "normal", sfx_enabled: true }
         };
       }
@@ -632,16 +671,16 @@
         return {
           profile,
           label: "Tech & Finance Blueprint Style",
-          reason: "Animated counters, blueprint comparison charts, HD B-roll, Wipe Up transition ar Karaoke Pill captions ready kora hoyeche.",
-          voice: { ai_voice: "bn-IN-BashkarNeural", ai_rate: isLong ? "+6%" : "+10%", ai_pitch: "+0Hz", scene_pause_sec: isLong ? 0.3 : 0.22, studio_mastering: true },
+          reason: "Crisp natural Gemini voice, animated counters, blueprint comparison charts, Wipe Up transition ar Karaoke captions ready kora hoyeche.",
+          voice: { ai_engine: "gemini_tts", gemini_voice: "Orus", ai_voice: "bn-IN-BashkarNeural", ai_rate: "+4%", ai_pitch: "+0Hz", scene_pause_sec: 0.28, studio_mastering: true },
           video: { visual_layout: "motion_doc", animation_style: "dynamic", transition_style: "wipeup", subtitles_enabled: true, subtitle_style: "karaoke_pill", subtitle_size: "normal", sfx_enabled: true }
         };
       }
       return {
         profile: "general",
         label: isLong ? "Universal Motion Doc Style" : "Adaptive Shorts Motion Style",
-        reason: "Topic onujayi HD real footage, motion graphics canvas, subtle SFX ar synced Bangla captions ready kora hoyeche.",
-        voice: { ai_voice: "bn-IN-BashkarNeural", ai_rate: isLong ? "+4%" : "+6%", ai_pitch: "+0Hz", scene_pause_sec: isLong ? 0.35 : 0.28, studio_mastering: true },
+        reason: "Natural Gemini AI voice, adaptive HD real footage + motion graphics canvas, subtle SFX ar synced Bangla captions ready kora hoyeche.",
+        voice: { ai_engine: "gemini_tts", gemini_voice: "Orus", ai_voice: "bn-IN-BashkarNeural", ai_rate: "+2%", ai_pitch: "+0Hz", scene_pause_sec: 0.32, studio_mastering: true },
         video: { visual_layout: "motion_doc", animation_style: "dynamic", transition_style: "fade", subtitles_enabled: true, subtitle_style: isLong ? "classic_box" : "karaoke_pill", subtitle_size: "normal", sfx_enabled: true }
       };
     }
@@ -1013,6 +1052,8 @@
       setSelectVal("subStyleSelect", vc.subtitle_style, "karaoke_pill");
       setSelectVal("subSizeSelect", vc.subtitle_size, "normal");
 
+      setSelectVal("aiEngineSelect", vs.ai_engine, "gemini_tts");
+      setSelectVal("geminiVoiceSelect", vs.gemini_voice, "Orus");
       setSelectVal("aiVoiceSelect", vs.ai_voice, "bn-IN-BashkarNeural");
       setSelectVal("aiRateSelect", vs.ai_rate, "+6%");
       setSelectVal("aiPitchSelect", vs.ai_pitch, "+0Hz");
@@ -1056,7 +1097,7 @@
         ANIM_LABELS[vc.animation_style] || "⚡ Dynamic",
         TRANS_LABELS[vc.transition_style] || "🎞 Crossfade",
         vc.subtitles_enabled ? (SUB_LABELS[vc.subtitle_style] || "🔥 Karaoke Pill") : "💬 CC OFF",
-        `${VOICE_LABELS[vs.ai_voice] || "🇮🇳 Bashkar"} (${vs.ai_rate})`
+        vs.ai_engine === "edge_tts" ? `${VOICE_LABELS[vs.ai_voice] || "🇮🇳 Bashkar"} (0Hz)` : (GEMINI_VOICE_LABELS[vs.gemini_voice] || "✨ Gemini Orus")
       ];
 
       document.getElementById("autoSummaryChips").innerHTML = chips.map(ch =>
@@ -1065,7 +1106,7 @@
 
       const aiBannerTxt = document.getElementById("aiAutoVoiceSummary");
       if (aiBannerTxt) {
-        aiBannerTxt.textContent = `${isAuto ? "✨ Auto:" : "⚙ Custom:"} ${VOICE_LABELS[vs.ai_voice] || vs.ai_voice} • Speed ${vs.ai_rate} • Pitch ${vs.ai_pitch}`;
+        aiBannerTxt.textContent = vs.ai_engine === "edge_tts" ? `${isAuto ? "✨ Auto:" : "⚙ Custom:"} Clean Edge ${VOICE_LABELS[vs.ai_voice] || vs.ai_voice} • Speed ${vs.ai_rate}` : `${isAuto ? "✨ Auto:" : "⚙ Custom:"} ${GEMINI_VOICE_LABELS[vs.gemini_voice] || "✨ Gemini Orus"} (Natural Studio Voice)`;
       }
     }
 
@@ -1143,6 +1184,8 @@
     function onAiSettingChanged(isUserChange = false) {
       if (!currentProject) return;
       const vs = currentProject.scenes_json.voice_settings || { ...DEFAULT_VOICE_SETTINGS };
+      const engEl = document.getElementById("aiEngineSelect"); if (engEl) vs.ai_engine = engEl.value;
+      const gvEl = document.getElementById("geminiVoiceSelect"); if (gvEl) vs.gemini_voice = gvEl.value;
       vs.ai_voice = document.getElementById("aiVoiceSelect").value;
       vs.ai_rate = document.getElementById("aiRateSelect").value;
       vs.ai_pitch = document.getElementById("aiPitchSelect").value;
@@ -1155,14 +1198,16 @@
 
     function applyAiPreset(preset) {
       const map = {
-        shorts: { rate: "+10%", pitch: "+2Hz", pause: "0.25" },
-        doc: { rate: "+0%", pitch: "-3Hz", pause: "0.5" },
-        news: { rate: "+6%", pitch: "+0Hz", pause: "0.35" },
-        calm: { rate: "-4%", pitch: "-1Hz", pause: "0.5" }
+        shorts: { gvoice: "Puck", rate: "+4%", pitch: "+0Hz", pause: "0.25" },
+        doc: { gvoice: "Charon", rate: "+0%", pitch: "+0Hz", pause: "0.35" },
+        news: { gvoice: "Orus", rate: "+4%", pitch: "+0Hz", pause: "0.35" },
+        calm: { gvoice: "Aoede", rate: "+0%", pitch: "+0Hz", pause: "0.5" }
       };
       const p = map[preset];
       if (!p) return;
-      setSelectVal("aiRateSelect", p.rate, "+6%");
+      setSelectVal("aiEngineSelect", "gemini_tts", "gemini_tts");
+      setSelectVal("geminiVoiceSelect", p.gvoice, "Orus");
+      setSelectVal("aiRateSelect", p.rate, "+2%");
       setSelectVal("aiPitchSelect", p.pitch, "+0Hz");
       setSelectVal("scenePauseSelect", p.pause, "0.35");
       document.getElementById("studioMasteringToggle").checked = true;
@@ -1712,6 +1757,7 @@
                   <option value="parchment" ${canvasVal === "parchment" ? "selected" : ""}>📜 Vintage Paper</option>
                   <option value="blueprint" ${canvasVal === "blueprint" ? "selected" : ""}>📐 Blueprint Grid</option>
                   <option value="suspense" ${canvasVal === "suspense" ? "selected" : ""}>🔦 Dark Suspense</option>
+                  <option value="minimal" ${canvasVal === "minimal" ? "selected" : ""}>⚡ Minimal Spotlight</option>
                 </select>
               </div>
               <div>
