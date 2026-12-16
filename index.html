@@ -38,7 +38,7 @@
       <div class="text-center mb-6">
         <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-2xl">🎬</div>
         <h1 class="text-xl font-bold text-white">Bangla Video Studio</h1>
-        <p class="text-xs text-slate-400 mt-1">Animations, Transitions, Bangla Subtitles &amp; Voice Sync</p>
+        <p class="text-xs text-slate-400 mt-1">AI Auto-Director • Scene Sync • Auto Bangla Subtitles</p>
       </div>
       <form id="loginForm" class="space-y-4">
         <div>
@@ -124,14 +124,18 @@
           </div>
         </div>
 
+        <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-[11px] text-emerald-200">
+          ✨ <b>AI Auto-Director ON:</b> Topic onujayi best voice, animation, transition ar Bangla subtitle AI nije thekei set kore ready kore rakhbe.
+        </div>
+
         <button id="generateBtn" onclick="createAndGenerate()"
           class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow-lg transition">
-          ✨ Generate AI Research &amp; Script
+          ✨ Generate Script &amp; Auto-Setup Video
         </button>
       </div>
     </main>
 
-    <!-- TAB 3: PROJECT STUDIO (EDIT, VOICE STUDIO, VISUALS & SUBTITLES, RENDER) -->
+    <!-- TAB 3: PROJECT STUDIO -->
     <main id="studioTab" class="hidden flex-1 p-4 space-y-4 pb-28">
       <!-- Status & Error -->
       <div class="glass rounded-2xl p-4 space-y-2">
@@ -154,70 +158,93 @@
         </div>
       </div>
 
-      <!-- VISUAL EDITING, TRANSITIONS & BANGLA SUBTITLES STUDIO -->
-      <div class="glass rounded-2xl p-4 space-y-3.5">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-amber-400">✨ Video Effects &amp; Bangla Subtitles</h3>
-          <span id="visualBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">CC ON</span>
+      <!-- AI AUTO-DIRECTOR SMART CARD (READY OUT OF THE BOX) -->
+      <div id="autoDirectorCard" class="glass rounded-2xl p-4 space-y-3 border border-emerald-500/35">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-base">✨</span>
+            <div>
+              <h3 class="text-sm font-extrabold text-white">AI Auto-Director</h3>
+              <p id="autoProfileLabel" class="text-[11px] text-emerald-300 font-semibold">Auto-picked best style</p>
+            </div>
+          </div>
+          <span id="autoModePill" class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 uppercase">AUTO READY</span>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Animation Style</label>
-            <select id="animStyleSelect" onchange="onVisualSettingChanged()"
-              class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
-              <option value="dynamic">⚡ Dynamic Smooth</option>
-              <option value="subtle">🌙 Subtle Fade</option>
-              <option value="off">⏹ Static (Off)</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Scene Transition</label>
-            <select id="transStyleSelect" onchange="onVisualSettingChanged()"
-              class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
-              <option value="fade">🎞 Smooth Crossfade</option>
-              <option value="slideleft">⬅ Slide Left</option>
-              <option value="wipeup">⬆ Wipe Up</option>
-              <option value="fadeblack">🎬 Cinematic Dark Dip</option>
-              <option value="none">✂ Hard Cut</option>
-            </select>
-          </div>
+        <!-- Ready Summary Badges -->
+        <div id="autoSummaryChips" class="flex flex-wrap gap-1.5"></div>
+        <p id="autoReasonText" class="text-[11px] text-slate-300 leading-relaxed"></p>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-2 gap-2 pt-0.5">
+          <button type="button" onclick="reRunAutoDirector(false)"
+            class="py-2 px-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
+            ✨ Auto-Pick Best
+          </button>
+          <button id="toggleManualBtn" type="button" onclick="toggleManualSettings()"
+            class="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold">
+            ⚙ Customize ▼
+          </button>
         </div>
 
-        <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 cursor-pointer">
-          <div>
-            <div class="text-xs font-bold text-white">💬 Auto Bangla Subtitles</div>
-            <div class="text-[10px] text-slate-400">Voice-er sathe sync kora Bangla captions (Shorts safe zone)</div>
+        <!-- COLLAPSIBLE MANUAL CUSTOMIZE PANEL -->
+        <div id="manualVisualPanel" class="hidden space-y-3 pt-3 border-t border-slate-700/60">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Animation Style</label>
+              <select id="animStyleSelect" onchange="onVisualSettingChanged(true)"
+                class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
+                <option value="dynamic">⚡ Dynamic Smooth</option>
+                <option value="subtle">🌙 Subtle Fade</option>
+                <option value="off">⏹ Static (Off)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Scene Transition</label>
+              <select id="transStyleSelect" onchange="onVisualSettingChanged(true)"
+                class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
+                <option value="fade">🎞 Smooth Crossfade</option>
+                <option value="slideleft">⬅ Slide Left</option>
+                <option value="wipeup">⬆ Wipe Up</option>
+                <option value="fadeblack">🎬 Cinematic Dark Dip</option>
+                <option value="none">✂ Hard Cut</option>
+              </select>
+            </div>
           </div>
-          <input id="subtitlesToggle" type="checkbox" checked onchange="onVisualSettingChanged()"
-            class="w-5 h-5 accent-amber-500 rounded" />
-        </label>
 
-        <div id="subtitleOptionsRow" class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Subtitle Style</label>
-            <select id="subStyleSelect" onchange="onVisualSettingChanged()"
-              class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
-              <option value="karaoke_pill">🔥 Karaoke Highlight Pill</option>
-              <option value="bold_outline">✨ Bold Outline (No Box)</option>
-              <option value="classic_box">📦 Classic Dark Box</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Subtitle Size</label>
-            <select id="subSizeSelect" onchange="onVisualSettingChanged()"
-              class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
-              <option value="normal">Normal (36px)</option>
-              <option value="large">Large (42px)</option>
-            </select>
-          </div>
-        </div>
+          <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 cursor-pointer">
+            <div>
+              <div class="text-xs font-bold text-white">💬 Auto Bangla Subtitles</div>
+              <div class="text-[10px] text-slate-400">Voice-er sathe sync kora Bangla captions</div>
+            </div>
+            <input id="subtitlesToggle" type="checkbox" checked onchange="onVisualSettingChanged(true)"
+              class="w-5 h-5 accent-amber-500 rounded" />
+          </label>
 
-        <!-- Live Mini Preview of Bangla Subtitle Style -->
-        <div id="subPreviewBar" class="rounded-xl bg-slate-950/90 border border-slate-800 p-3 flex flex-col items-center gap-1">
-          <span class="text-[10px] text-slate-500 uppercase tracking-wider">Subtitle Preview</span>
-          <div id="subPreviewPill" class="px-4 py-1.5 rounded-xl text-sm font-extrabold text-center transition">
-            <span>টাকা ফেরত</span> <span class="text-yellow-400">পাওয়ার</span> <span class="text-slate-300">নিশ্চিত উপায়</span>
+          <div id="subtitleOptionsRow" class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Subtitle Style</label>
+              <select id="subStyleSelect" onchange="onVisualSettingChanged(true)"
+                class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
+                <option value="karaoke_pill">🔥 Karaoke Highlight Pill</option>
+                <option value="bold_outline">✨ Bold Outline (No Box)</option>
+                <option value="classic_box">📦 Classic Dark Box</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Subtitle Size</label>
+              <select id="subSizeSelect" onchange="onVisualSettingChanged(true)"
+                class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
+                <option value="normal">Normal (36px)</option>
+                <option value="large">Large (42px)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Live Mini Preview -->
+          <div id="subPreviewBar" class="rounded-xl bg-slate-950/90 border border-slate-800 p-3 flex flex-col items-center gap-1">
+            <span class="text-[10px] text-slate-500 uppercase tracking-wider">Subtitle Preview</span>
+            <div id="subPreviewPill" class="px-4 py-1.5 rounded-xl text-sm font-extrabold text-center transition"></div>
           </div>
         </div>
       </div>
@@ -279,78 +306,85 @@
 
         <!-- PANEL B: AI VOICE STUDIO -->
         <div id="aiVoicePanel" class="hidden space-y-3 pt-2 border-t border-slate-700/60">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Bengali Neural Voice</label>
-            <select id="aiVoiceSelect" onchange="onAiSettingChanged()"
-              class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
-              <option value="bn-IN-BashkarNeural">🇮🇳 Bashkar — Indian Bengali Male (Clear &amp; Bold)</option>
-              <option value="bn-IN-TanishaaNeural">🇮🇳 Tanishaa — Indian Bengali Female (Warm &amp; Crisp)</option>
-              <option value="bn-BD-PradeepNeural">🇧🇩 Pradeep — Bengali Male (Deep Documentary)</option>
-              <option value="bn-BD-NabanitaNeural">🇧🇩 Nabanita — Bengali Female (Smooth Storytelling)</option>
-            </select>
+          <div id="aiAutoVoiceBanner" class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-200 flex items-center justify-between gap-2">
+            <span id="aiAutoVoiceSummary">✨ AI Auto-selected best Bengali voice</span>
+            <button type="button" onclick="toggleAiManualControls()" class="px-2 py-1 rounded-lg bg-slate-800 text-[10px] font-bold text-slate-200 shrink-0">Edit</button>
           </div>
 
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-300 mb-1.5">Quick Style Preset</label>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="applyAiPreset('shorts')" class="py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-[11px] font-bold text-slate-200">⚡ Shorts Energetic</button>
-              <button type="button" onclick="applyAiPreset('doc')" class="py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-[11px] font-bold text-slate-200">🎬 Deep Documentary</button>
-              <button type="button" onclick="applyAiPreset('news')" class="py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-[11px] font-bold text-slate-200">📰 Crisp Explainer</button>
-              <button type="button" onclick="applyAiPreset('calm')" class="py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-[11px] font-bold text-slate-200">🌙 Calm Story</button>
+          <div id="aiManualControls" class="hidden space-y-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Bengali Neural Voice</label>
+              <select id="aiVoiceSelect" onchange="onAiSettingChanged(true)"
+                class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
+                <option value="bn-IN-BashkarNeural">🇮🇳 Bashkar — Indian Bengali Male (Clear &amp; Bold)</option>
+                <option value="bn-IN-TanishaaNeural">🇮🇳 Tanishaa — Indian Bengali Female (Warm &amp; Crisp)</option>
+                <option value="bn-BD-PradeepNeural">🇧🇩 Pradeep — Bengali Male (Deep Documentary)</option>
+                <option value="bn-BD-NabanitaNeural">🇧🇩 Nabanita — Bengali Female (Smooth Storytelling)</option>
+              </select>
             </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1.5">Quick Style Preset</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="applyAiPreset('shorts')" class="py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-[11px] font-bold text-slate-200">⚡ Shorts Energetic</button>
+                <button type="button" onclick="applyAiPreset('doc')" class="py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-[11px] font-bold text-slate-200">🎬 Deep Documentary</button>
+                <button type="button" onclick="applyAiPreset('news')" class="py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-[11px] font-bold text-slate-200">📰 Crisp Explainer</button>
+                <button type="button" onclick="applyAiPreset('calm')" class="py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-[11px] font-bold text-slate-200">🌙 Calm Story</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">Speed</label>
+                <select id="aiRateSelect" onchange="onAiSettingChanged(true)"
+                  class="w-full px-2 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+                  <option value="-8%">Slow (-8%)</option>
+                  <option value="-4%">Calm (-4%)</option>
+                  <option value="+0%">Normal (0%)</option>
+                  <option value="+4%">Brisk (+4%)</option>
+                  <option value="+6%">Crisp (+6%)</option>
+                  <option value="+10%">Fast (+10%)</option>
+                  <option value="+14%">Shorts (+14%)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">Tone / Pitch</label>
+                <select id="aiPitchSelect" onchange="onAiSettingChanged(true)"
+                  class="w-full px-2 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+                  <option value="-5Hz">Very Deep (-5Hz)</option>
+                  <option value="-3Hz">Deep (-3Hz)</option>
+                  <option value="-1Hz">Warm (-1Hz)</option>
+                  <option value="+0Hz">Natural (0Hz)</option>
+                  <option value="+2Hz">Bright (+2Hz)</option>
+                  <option value="+4Hz">Energetic (+4Hz)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">Scene Gap</label>
+                <select id="scenePauseSelect" onchange="onAiSettingChanged(true)"
+                  class="w-full px-2 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+                  <option value="0.25">Tight (0.25s)</option>
+                  <option value="0.35">Normal (0.35s)</option>
+                  <option value="0.5">Relaxed (0.50s)</option>
+                  <option value="0.7">Slow (0.70s)</option>
+                </select>
+              </div>
+            </div>
+
+            <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 cursor-pointer">
+              <div>
+                <div class="text-xs font-bold text-white">🎚 Studio Audio Mastering</div>
+                <div class="text-[10px] text-slate-400">Vocal clarity EQ, noise cleanup &amp; YouTube -14 LUFS loudness</div>
+              </div>
+              <input id="studioMasteringToggle" type="checkbox" checked onchange="onAiSettingChanged(true)"
+                class="w-5 h-5 accent-amber-500 rounded" />
+            </label>
+
+            <button type="button" onclick="saveVoiceSettingsToDb(false)"
+              class="w-full py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 text-xs font-extrabold">
+              💾 Save Custom Voice Settings
+            </button>
           </div>
-
-          <div class="grid grid-cols-3 gap-2">
-            <div>
-              <label class="block text-[10px] text-slate-400 mb-1">Speed</label>
-              <select id="aiRateSelect" onchange="onAiSettingChanged()"
-                class="w-full px-2 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
-                <option value="-8%">Slow (-8%)</option>
-                <option value="-4%">Calm (-4%)</option>
-                <option value="+0%">Normal (0%)</option>
-                <option value="+4%">Brisk (+4%)</option>
-                <option value="+6%">Crisp (+6%)</option>
-                <option value="+10%">Fast (+10%)</option>
-                <option value="+14%">Shorts (+14%)</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-[10px] text-slate-400 mb-1">Tone / Pitch</label>
-              <select id="aiPitchSelect" onchange="onAiSettingChanged()"
-                class="w-full px-2 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
-                <option value="-5Hz">Very Deep (-5Hz)</option>
-                <option value="-3Hz">Deep (-3Hz)</option>
-                <option value="-1Hz">Warm (-1Hz)</option>
-                <option value="+0Hz">Natural (0Hz)</option>
-                <option value="+2Hz">Bright (+2Hz)</option>
-                <option value="+4Hz">Energetic (+4Hz)</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-[10px] text-slate-400 mb-1">Scene Gap</label>
-              <select id="scenePauseSelect" onchange="onAiSettingChanged()"
-                class="w-full px-2 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
-                <option value="0.25">Tight (0.25s)</option>
-                <option value="0.35">Normal (0.35s)</option>
-                <option value="0.5">Relaxed (0.50s)</option>
-                <option value="0.7">Slow (0.70s)</option>
-              </select>
-            </div>
-          </div>
-
-          <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 cursor-pointer">
-            <div>
-              <div class="text-xs font-bold text-white">🎚 Studio Audio Mastering</div>
-              <div class="text-[10px] text-slate-400">Vocal clarity EQ, noise cleanup &amp; YouTube -14 LUFS loudness</div>
-            </div>
-            <input id="studioMasteringToggle" type="checkbox" checked onchange="onAiSettingChanged()"
-              class="w-5 h-5 accent-amber-500 rounded" />
-          </label>
-
-          <button type="button" onclick="saveVoiceSettingsToDb(false)"
-            class="w-full py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 text-xs font-extrabold">
-            💾 Save AI Voice Studio Settings
-          </button>
         </div>
       </div>
 
@@ -428,6 +462,7 @@
     let projects = [];
     let audioAssets = [];
     let currentProject = null;
+    let currentTopicMeta = null;
     let pollTimer = null;
     let teleFontSize = 17;
 
@@ -460,6 +495,16 @@
       subtitle_size: "normal"
     };
 
+    const VOICE_LABELS = {
+      "bn-IN-BashkarNeural": "🇮🇳 Bashkar",
+      "bn-IN-TanishaaNeural": "🇮🇳 Tanishaa",
+      "bn-BD-PradeepNeural": "🇧🇩 Pradeep",
+      "bn-BD-NabanitaNeural": "🇧🇩 Nabanita"
+    };
+    const ANIM_LABELS = { dynamic: "⚡ Dynamic", subtle: "🌙 Subtle", off: "⏹ Static" };
+    const TRANS_LABELS = { fade: "🎞 Crossfade", slideleft: "⬅ Slide Left", wipeup: "⬆ Wipe Up", fadeblack: "🎬 Dark Dip", none: "✂ Cut" };
+    const SUB_LABELS = { karaoke_pill: "🔥 Karaoke Pill", bold_outline: "✨ Bold Outline", classic_box: "📦 Classic Box" };
+
     function showToast(msg, type = "info") {
       const t = document.getElementById("toast");
       t.textContent = msg;
@@ -491,27 +536,129 @@
       return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${map[status] || map.draft}">${esc(status || "draft")}</span>`;
     }
 
-    function ensureVoiceSettings(proj) {
+    // ==============================================
+    // AI AUTO-DIRECTOR ENGINE (MIRRORS render.py v4)
+    // ==============================================
+    function computeAutoDirector(proj, topicMeta = null) {
+      const scenes = proj.scenes_json?.scenes || [];
+      const category = String(topicMeta?.category || "").trim().toLowerCase();
+      const fmt = String(topicMeta?.format || "").trim().toLowerCase();
+      const targetDur = Number(topicMeta?.target_duration_sec || 0);
+      const niche = String(proj.channels?.niche || "").trim().toLowerCase();
+
+      const estDur = targetDur || scenes.reduce((acc, s) => acc + Number(s.duration_sec || 6), 0);
+      const isLong = fmt === "long" || estDur >= 95;
+
+      const corpus = [
+        topicMeta?.topic || "",
+        proj.yt_title || "",
+        proj.voiceover_script || "",
+        niche,
+        category,
+        ...scenes.map(s => `${s.narration_segment || ""} ${s.stock_query || ""}`)
+      ].join(" ").toLowerCase();
+
+      const sceneTypes = new Set(scenes.map(s => s.type || ""));
+      const hasAny = list => list.some(k => corpus.includes(k));
+
+      const awarenessKw = ["scam", "fraud", "alert", "upi", "cyber", "police", "helpline", "npci", "ভুল", "সতর্ক", "প্রতারণা", "স্ক্যাম", "ফ্রড", "টাকা ফেরত", "অভিযোগ", "হেল্পলাইন", "নিরাপত্তা"];
+      const travelKw = ["travel", "tour", "trip", "vlog", "train", "hotel", "fort", "hill", "beach", "sikkim", "darjeeling", "agra", "ভ্রমণ", "ট্যুর", "সফর", "বেড়ানো", "সিকিম", "দার্জিলিং", "কলকাতা", "ট্রেন", "হোটেল", "দুর্গ", "বাজেট ট্যুর"];
+      const docKw = ["history", "psychology", "mystery", "documentary", "experiment", "ancient", "secret", "biography", "story", "ইতিহাস", "রহস্য", "মনোবিজ্ঞান", "গল্প", "অজানা", "প্রাচীন", "সত্য ঘটনা", "গবেষণা", "ডকুমেন্টারি"];
+      const techFinKw = ["tech", "finance", "stock", "sip", "mutual fund", "share", "tax", "gst", "ai", "mobile", "phone", "app", "invest", "gold", "শেয়ার", "বিনিয়োগ", "ট্যাক্স", "মোবাইল", "স্মার্টফোন", "প্রযুক্তি", "ব্যাংক", "সুদ", "লোন", "ক্রেডিট", "আয়", "টাকা"];
+
+      let profile = "general";
+      if (category === "awareness" || hasAny(awarenessKw)) profile = "awareness";
+      else if (category === "travel" || hasAny(travelKw)) profile = "travel";
+      else if (category === "history" || category === "psychology" || hasAny(docKw)) profile = "documentary";
+      else if (category === "tech" || category === "finance" || hasAny(techFinKw) || sceneTypes.has("DataChartBlock") || sceneTypes.has("ComparisonBlock")) profile = "tech_finance";
+
+      if (profile === "awareness") {
+        return {
+          profile,
+          label: "Awareness & Urgent Style",
+          reason: "Urgent topic bujhe bold voice, crisp Slide Left transition ar Karaoke Highlight captions set kora hoyeche.",
+          voice: { ai_voice: "bn-IN-BashkarNeural", ai_rate: isLong ? "+4%" : "+10%", ai_pitch: isLong ? "+0Hz" : "+2Hz", scene_pause_sec: isLong ? 0.35 : 0.25, studio_mastering: true },
+          video: { animation_style: "dynamic", transition_style: "slideleft", subtitles_enabled: true, subtitle_style: "karaoke_pill", subtitle_size: isLong ? "normal" : "large" }
+        };
+      }
+      if (profile === "travel") {
+        return {
+          profile,
+          label: "Travel & Visual Vlog Style",
+          reason: "Travel video-r footage bhalo dekhanor jonno Smooth Crossfade ar clean Bold Outline captions set kora hoyeche.",
+          voice: { ai_voice: "bn-IN-TanishaaNeural", ai_rate: "+4%", ai_pitch: "+0Hz", scene_pause_sec: 0.35, studio_mastering: true },
+          video: { animation_style: "dynamic", transition_style: "fade", subtitles_enabled: true, subtitle_style: "bold_outline", subtitle_size: "normal" }
+        };
+      }
+      if (profile === "documentary") {
+        return {
+          profile,
+          label: "Documentary & Storytelling Style",
+          reason: "History/Psychology mood onujayi deep documentary voice, Cinematic Dark Dip ar Classic Box captions set kora hoyeche.",
+          voice: { ai_voice: "bn-BD-PradeepNeural", ai_rate: "+0%", ai_pitch: "-3Hz", scene_pause_sec: 0.5, studio_mastering: true },
+          video: { animation_style: "subtle", transition_style: "fadeblack", subtitles_enabled: true, subtitle_style: "classic_box", subtitle_size: "normal" }
+        };
+      }
+      if (profile === "tech_finance") {
+        return {
+          profile,
+          label: "Tech & Finance Explainer Style",
+          reason: "Information-rich topic-er jonno crisp explainer voice, Wipe Up transition ar Karaoke Pill captions set kora hoyeche.",
+          voice: { ai_voice: "bn-IN-BashkarNeural", ai_rate: isLong ? "+6%" : "+10%", ai_pitch: "+0Hz", scene_pause_sec: isLong ? 0.35 : 0.25, studio_mastering: true },
+          video: { animation_style: "dynamic", transition_style: "wipeup", subtitles_enabled: true, subtitle_style: "karaoke_pill", subtitle_size: "normal" }
+        };
+      }
+      return {
+        profile: "general",
+        label: isLong ? "Long Explainer Auto Style" : "Shorts Viral Auto Style",
+        reason: "Video length o script onujayi balanced voice pacing, Smooth Crossfade ar synced Bangla captions ready kora hoyeche.",
+        voice: { ai_voice: "bn-IN-BashkarNeural", ai_rate: isLong ? "+4%" : "+6%", ai_pitch: "+0Hz", scene_pause_sec: isLong ? 0.4 : 0.35, studio_mastering: true },
+        video: { animation_style: isLong ? "subtle" : "dynamic", transition_style: "fade", subtitles_enabled: true, subtitle_style: isLong ? "classic_box" : "karaoke_pill", subtitle_size: "normal" }
+      };
+    }
+
+    function applyAutoDirectorToProject(proj, topicMeta = null) {
       if (!proj.scenes_json) proj.scenes_json = { scenes: [] };
       const scenes = proj.scenes_json.scenes || [];
       const hasSceneAudio = scenes.some(s => !!(s.audio_url && s.audio_url.trim()));
-      const existing = proj.scenes_json.voice_settings || {};
-      const merged = { ...DEFAULT_VOICE_SETTINGS, ...existing };
-      if (!existing.mode) {
-        if (hasSceneAudio) merged.mode = "scene_mic";
-        else if (proj.voiceover_audio_url) merged.mode = "full_file";
-        else merged.mode = "ai";
-      }
-      proj.scenes_json.voice_settings = merged;
-      return merged;
+      const existingMode = proj.scenes_json.voice_settings?.mode ||
+        (hasSceneAudio ? "scene_mic" : (proj.voiceover_audio_url ? "full_file" : "ai"));
+
+      const pick = computeAutoDirector(proj, topicMeta);
+      proj.scenes_json.auto_director = true;
+      proj.scenes_json.auto_profile = pick.label;
+      proj.scenes_json.auto_reason = pick.reason;
+      proj.scenes_json.voice_settings = { ...pick.voice, mode: existingMode };
+      proj.scenes_json.video_settings = { ...pick.video };
+      return pick;
     }
 
-    function ensureVideoSettings(proj) {
+    function ensureProjectSettings(proj, topicMeta = null) {
       if (!proj.scenes_json) proj.scenes_json = { scenes: [] };
-      const existing = proj.scenes_json.video_settings || {};
-      const merged = { ...DEFAULT_VIDEO_SETTINGS, ...existing };
-      proj.scenes_json.video_settings = merged;
-      return merged;
+      const shouldAuto = proj.scenes_json.auto_director === true ||
+        (proj.scenes_json.auto_director === undefined && !proj.scenes_json.video_settings);
+
+      if (shouldAuto) {
+        applyAutoDirectorToProject(proj, topicMeta);
+      } else {
+        const scenes = proj.scenes_json.scenes || [];
+        const hasSceneAudio = scenes.some(s => !!(s.audio_url && s.audio_url.trim()));
+        const ev = proj.scenes_json.voice_settings || {};
+        proj.scenes_json.voice_settings = {
+          ...DEFAULT_VOICE_SETTINGS,
+          ...ev,
+          mode: ev.mode || (hasSceneAudio ? "scene_mic" : (proj.voiceover_audio_url ? "full_file" : "ai"))
+        };
+        proj.scenes_json.video_settings = {
+          ...DEFAULT_VIDEO_SETTINGS,
+          ...(proj.scenes_json.video_settings || {})
+        };
+      }
+      return {
+        voice: proj.scenes_json.voice_settings,
+        video: proj.scenes_json.video_settings,
+        auto: !!proj.scenes_json.auto_director
+      };
     }
 
     async function init() {
@@ -600,7 +747,7 @@
     async function loadProjects(silent = false) {
       const { data, error } = await sb
         .from("video_projects")
-        .select("*, channels(name, handle)")
+        .select("*, channels(name, handle, niche)")
         .order("created_at", { ascending: false })
         .limit(30);
       if (error) {
@@ -616,7 +763,7 @@
       const sceneCount = (p.scenes_json?.scenes || []).filter(s => s.audio_url).length;
       if (vs?.mode === "scene_mic" || sceneCount > 0) return `🎤 Scene Sync (${sceneCount})`;
       if (p.voiceover_audio_url) return "🎤 Custom Audio";
-      return "🤖 AI Studio";
+      return p.scenes_json?.auto_director === false ? "🤖 Custom AI" : "✨ AI Auto";
     }
 
     function renderProjectsList() {
@@ -645,6 +792,7 @@
         stopPlayAll();
         stopActiveRecording(true);
         currentProject = null;
+        currentTopicMeta = null;
       }
       document.getElementById("projectsTab").classList.toggle("hidden", tab !== "projects");
       document.getElementById("createTab").classList.toggle("hidden", tab !== "create");
@@ -694,7 +842,7 @@
 
       const btn = document.getElementById("generateBtn");
       btn.disabled = true;
-      btn.textContent = "⏳ Gemini research & script banachhe...";
+      btn.textContent = "⏳ Gemini script & AI Auto-Director setup hochhe...";
 
       try {
         const { data: topicRow, error: insErr } = await sb
@@ -712,19 +860,28 @@
         if (fnErr) throw fnErr;
         if (!fnData?.success) throw new Error(fnData?.error || "Script generation failed");
 
+        // Immediately run AI Auto-Director & save best settings to Supabase so it is 100% ready
+        const newProj = fnData.project;
+        if (newProj && newProj.id) {
+          const chObj = channels.find(c => c.id === channel_id) || {};
+          newProj.channels = chObj;
+          applyAutoDirectorToProject(newProj, { topic, category, format, target_duration_sec });
+          await sb.from("video_projects").update({ scenes_json: newProj.scenes_json }).eq("id", newProj.id);
+        }
+
         document.getElementById("topicInput").value = "";
-        showToast("✅ Script ready!", "success");
+        showToast("✨ Script & Best AI Style Ready!", "success");
         await loadProjects();
         openStudio(fnData.project.id);
       } catch (err) {
         showToast("Error: " + (err.message || err), "error");
       } finally {
         btn.disabled = false;
-        btn.textContent = "✨ Generate AI Research & Script";
+        btn.textContent = "✨ Generate Script & Auto-Setup Video";
       }
     }
 
-    function openStudio(projectId) {
+    async function openStudio(projectId) {
       const found = projects.find(p => p.id === projectId);
       if (!found) return;
       stopPlayAll();
@@ -734,15 +891,27 @@
       uploadingSceneIdx = null;
 
       currentProject = JSON.parse(JSON.stringify(found));
-      ensureVoiceSettings(currentProject);
-      ensureVideoSettings(currentProject);
+      currentTopicMeta = null;
+
+      if (currentProject.topic_id) {
+        try {
+          const { data: tRow } = await sb.from("topics_queue").select("*").eq("id", currentProject.topic_id).single();
+          if (tRow) currentTopicMeta = tRow;
+        } catch (_) {}
+      }
+
+      const wasMissingSettings = !currentProject.scenes_json?.video_settings;
+      ensureProjectSettings(currentProject, currentTopicMeta);
+
+      document.getElementById("manualVisualPanel").classList.add("hidden");
+      document.getElementById("toggleManualBtn").textContent = "⚙ Customize ▼";
+      document.getElementById("aiManualControls").classList.toggle("hidden", !!currentProject.scenes_json?.auto_director);
 
       renderStudioHeaderAndVideo();
       document.getElementById("editYtTitle").value = currentProject.yt_title || "";
       document.getElementById("editYtDesc").value = currentProject.yt_description || "";
 
-      syncVisualControlsFromState();
-      syncAiControlsFromState();
+      syncAllStudioControlsFromState();
       renderVoiceStudioUI();
 
       const bgmCard = document.getElementById("bgmCard");
@@ -757,6 +926,10 @@
 
       renderScenesEditor();
       openTab("studio");
+
+      if (wasMissingSettings) {
+        sb.from("video_projects").update({ scenes_json: currentProject.scenes_json }).eq("id", currentProject.id);
+      }
     }
 
     function renderStudioHeaderAndVideo() {
@@ -791,39 +964,117 @@
     }
 
     // ==============================================
-    // VIDEO EFFECTS, TRANSITIONS & SUBTITLE CONTROLS
+    // AI AUTO-DIRECTOR & VISUAL CONTROLS UI
     // ==============================================
-    function syncVisualControlsFromState() {
-      const vc = ensureVideoSettings(currentProject);
+    function syncAllStudioControlsFromState() {
+      if (!currentProject) return;
+      const { voice: vs, video: vc } = ensureProjectSettings(currentProject, currentTopicMeta);
+
       setSelectVal("animStyleSelect", vc.animation_style, "dynamic");
       setSelectVal("transStyleSelect", vc.transition_style, "fade");
       document.getElementById("subtitlesToggle").checked = vc.subtitles_enabled !== false;
       setSelectVal("subStyleSelect", vc.subtitle_style, "karaoke_pill");
       setSelectVal("subSizeSelect", vc.subtitle_size, "normal");
-      updateVisualPreviewUI();
+
+      setSelectVal("aiVoiceSelect", vs.ai_voice, "bn-IN-BashkarNeural");
+      setSelectVal("aiRateSelect", vs.ai_rate, "+6%");
+      setSelectVal("aiPitchSelect", vs.ai_pitch, "+0Hz");
+      setSelectVal("scenePauseSelect", String(vs.scene_pause_sec ?? 0.35), "0.35");
+      document.getElementById("studioMasteringToggle").checked = vs.studio_mastering !== false;
+
+      renderAutoDirectorSummary();
+      updateSubtitlePreviewUI();
     }
 
-    function onVisualSettingChanged() {
+    function renderAutoDirectorSummary() {
       if (!currentProject) return;
-      const vc = ensureVideoSettings(currentProject);
+      const isAuto = !!currentProject.scenes_json?.auto_director;
+      const vs = currentProject.scenes_json.voice_settings || DEFAULT_VOICE_SETTINGS;
+      const vc = currentProject.scenes_json.video_settings || DEFAULT_VIDEO_SETTINGS;
+
+      const card = document.getElementById("autoDirectorCard");
+      const pill = document.getElementById("autoModePill");
+      const label = document.getElementById("autoProfileLabel");
+      const reason = document.getElementById("autoReasonText");
+
+      if (isAuto) {
+        card.className = "glass rounded-2xl p-4 space-y-3 border border-emerald-500/40";
+        pill.textContent = "AUTO READY";
+        pill.className = "text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 uppercase";
+        label.textContent = currentProject.scenes_json.auto_profile || "AI Auto-Picked Best Style";
+        label.className = "text-[11px] text-emerald-300 font-semibold";
+        reason.textContent = currentProject.scenes_json.auto_reason || "AI topic onujayi best animation, transition, subtitle o voice ready kore rekheche.";
+      } else {
+        card.className = "glass rounded-2xl p-4 space-y-3 border border-amber-500/40";
+        pill.textContent = "CUSTOM";
+        pill.className = "text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 uppercase";
+        label.textContent = "Manual Custom Settings Active";
+        label.className = "text-[11px] text-amber-300 font-semibold";
+        reason.textContent = "Apnar pochondomoto settings active ache. Chaile 'Auto-Pick Best' chepe abar AI mode-e fire jete parben.";
+      }
+
+      const chips = [
+        ANIM_LABELS[vc.animation_style] || "⚡ Dynamic",
+        TRANS_LABELS[vc.transition_style] || "🎞 Crossfade",
+        vc.subtitles_enabled ? (SUB_LABELS[vc.subtitle_style] || "🔥 Karaoke Pill") : "💬 CC OFF",
+        `${VOICE_LABELS[vs.ai_voice] || "🇮🇳 Bashkar"} (${vs.ai_rate})`
+      ];
+
+      document.getElementById("autoSummaryChips").innerHTML = chips.map(ch =>
+        `<span class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700/80 text-[11px] font-bold text-slate-100">${esc(ch)}</span>`
+      ).join("");
+
+      const aiBannerTxt = document.getElementById("aiAutoVoiceSummary");
+      if (aiBannerTxt) {
+        aiBannerTxt.textContent = `${isAuto ? "✨ Auto:" : "⚙ Custom:"} ${VOICE_LABELS[vs.ai_voice] || vs.ai_voice} • Speed ${vs.ai_rate} • Pitch ${vs.ai_pitch}`;
+      }
+    }
+
+    function toggleManualSettings() {
+      const panel = document.getElementById("manualVisualPanel");
+      const btn = document.getElementById("toggleManualBtn");
+      const isHidden = panel.classList.toggle("hidden");
+      btn.textContent = isHidden ? "⚙ Customize ▼" : "⚙ Hide ▲";
+    }
+
+    function toggleAiManualControls() {
+      document.getElementById("aiManualControls").classList.toggle("hidden");
+    }
+
+    async function reRunAutoDirector(silent = false) {
+      if (!currentProject) return;
+      currentProject.yt_title = document.getElementById("editYtTitle").value.trim() || currentProject.yt_title;
+      applyAutoDirectorToProject(currentProject, currentTopicMeta);
+      syncAllStudioControlsFromState();
+      renderVoiceStudioUI();
+      document.getElementById("manualVisualPanel").classList.add("hidden");
+      document.getElementById("toggleManualBtn").textContent = "⚙ Customize ▼";
+      document.getElementById("aiManualControls").classList.add("hidden");
+
+      const { error } = await sb.from("video_projects").update({ scenes_json: currentProject.scenes_json }).eq("id", currentProject.id);
+      if (error) return showToast("Save error: " + error.message, "error");
+      if (!silent) showToast(`✨ AI Auto-Picked: ${currentProject.scenes_json.auto_profile}`, "success");
+      loadProjects(true);
+    }
+
+    function onVisualSettingChanged(isUserChange = false) {
+      if (!currentProject) return;
+      const vc = currentProject.scenes_json.video_settings || { ...DEFAULT_VIDEO_SETTINGS };
       vc.animation_style = document.getElementById("animStyleSelect").value;
       vc.transition_style = document.getElementById("transStyleSelect").value;
       vc.subtitles_enabled = document.getElementById("subtitlesToggle").checked;
       vc.subtitle_style = document.getElementById("subStyleSelect").value;
       vc.subtitle_size = document.getElementById("subSizeSelect").value;
-      updateVisualPreviewUI();
+      currentProject.scenes_json.video_settings = vc;
+      if (isUserChange) currentProject.scenes_json.auto_director = false;
+      renderAutoDirectorSummary();
+      updateSubtitlePreviewUI();
     }
 
-    function updateVisualPreviewUI() {
+    function updateSubtitlePreviewUI() {
       if (!currentProject) return;
-      const vc = ensureVideoSettings(currentProject);
+      const vc = currentProject.scenes_json.video_settings || DEFAULT_VIDEO_SETTINGS;
       const subOn = vc.subtitles_enabled !== false;
-
-      const badge = document.getElementById("visualBadge");
-      badge.textContent = subOn ? "CC ON" : "CC OFF";
-      badge.className = subOn
-        ? "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-        : "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700";
 
       document.getElementById("subtitleOptionsRow").classList.toggle("hidden", !subOn);
       document.getElementById("subPreviewBar").classList.toggle("hidden", !subOn);
@@ -848,23 +1099,17 @@
     // ==============================================
     // VOICEOVER STUDIO (SCENE-BY-SCENE + AI STUDIO)
     // ==============================================
-    function syncAiControlsFromState() {
-      const vs = ensureVoiceSettings(currentProject);
-      setSelectVal("aiVoiceSelect", vs.ai_voice, "bn-IN-BashkarNeural");
-      setSelectVal("aiRateSelect", vs.ai_rate, "+6%");
-      setSelectVal("aiPitchSelect", vs.ai_pitch, "+0Hz");
-      setSelectVal("scenePauseSelect", String(vs.scene_pause_sec ?? 0.35), "0.35");
-      document.getElementById("studioMasteringToggle").checked = vs.studio_mastering !== false;
-    }
-
-    function onAiSettingChanged() {
+    function onAiSettingChanged(isUserChange = false) {
       if (!currentProject) return;
-      const vs = ensureVoiceSettings(currentProject);
+      const vs = currentProject.scenes_json.voice_settings || { ...DEFAULT_VOICE_SETTINGS };
       vs.ai_voice = document.getElementById("aiVoiceSelect").value;
       vs.ai_rate = document.getElementById("aiRateSelect").value;
       vs.ai_pitch = document.getElementById("aiPitchSelect").value;
       vs.scene_pause_sec = parseFloat(document.getElementById("scenePauseSelect").value || "0.35");
       vs.studio_mastering = document.getElementById("studioMasteringToggle").checked;
+      currentProject.scenes_json.voice_settings = vs;
+      if (isUserChange) currentProject.scenes_json.auto_director = false;
+      renderAutoDirectorSummary();
     }
 
     function applyAiPreset(preset) {
@@ -880,7 +1125,7 @@
       setSelectVal("aiPitchSelect", p.pitch, "+0Hz");
       setSelectVal("scenePauseSelect", p.pause, "0.35");
       document.getElementById("studioMasteringToggle").checked = true;
-      onAiSettingChanged();
+      onAiSettingChanged(true);
       showToast("Preset applied! Save ba Render din.", "info");
     }
 
@@ -888,8 +1133,7 @@
       if (!currentProject) return;
       stopPlayAll();
       stopActiveRecording(true);
-      const vs = ensureVoiceSettings(currentProject);
-      vs.mode = mode;
+      currentProject.scenes_json.voice_settings.mode = mode;
       renderVoiceStudioUI();
       await saveVoiceSettingsToDb(true);
       showToast(mode === "scene_mic" ? "🎤 Scene-by-Scene Voice Mode Active" : "🤖 AI Voice Studio Mode Active", "info");
@@ -897,9 +1141,9 @@
 
     async function saveVoiceSettingsToDb(silent = false) {
       if (!currentProject) return;
-      onAiSettingChanged();
-      onVisualSettingChanged();
-      const vs = ensureVoiceSettings(currentProject);
+      onAiSettingChanged(false);
+      onVisualSettingChanged(false);
+      const vs = currentProject.scenes_json.voice_settings;
       const payload = { scenes_json: currentProject.scenes_json };
       if (vs.mode === "ai") {
         payload.voiceover_audio_url = null;
@@ -907,13 +1151,13 @@
       }
       const { error } = await sb.from("video_projects").update(payload).eq("id", currentProject.id);
       if (error) return showToast("Save error: " + error.message, "error");
-      if (!silent) showToast("✅ Studio settings saved!", "success");
+      if (!silent) showToast("✅ Voice settings saved!", "success");
       loadProjects(true);
     }
 
     function renderVoiceStudioUI() {
       if (!currentProject) return;
-      const vs = ensureVoiceSettings(currentProject);
+      const vs = currentProject.scenes_json.voice_settings || DEFAULT_VOICE_SETTINGS;
       const isSceneMic = vs.mode === "scene_mic" || vs.mode === "full_file";
 
       document.getElementById("btnSceneVoiceMode").className =
@@ -932,7 +1176,7 @@
       } else if (vs.mode === "full_file" && currentProject.voiceover_audio_url) {
         document.getElementById("voModeBadge").textContent = "🎤 1-Take Audio";
       } else {
-        document.getElementById("voModeBadge").textContent = "🤖 AI Voice Studio";
+        document.getElementById("voModeBadge").textContent = currentProject.scenes_json.auto_director ? "✨ AI Auto Voice" : "🤖 AI Custom Voice";
       }
 
       const exFullBox = document.getElementById("existingFullVoBox");
@@ -1209,8 +1453,7 @@
       const finalUrl = `${pub.publicUrl}?v=${Date.now()}`;
 
       currentProject.scenes_json.scenes[idx].audio_url = finalUrl;
-      const vs = ensureVoiceSettings(currentProject);
-      vs.mode = "scene_mic";
+      currentProject.scenes_json.voice_settings.mode = "scene_mic";
 
       const { error: dbErr } = await sb
         .from("video_projects")
@@ -1297,8 +1540,7 @@
         if (upErr) throw upErr;
         const { data: pub } = sb.storage.from("voiceovers").getPublicUrl(filePath);
         const finalUrl = `${pub.publicUrl}?v=${Date.now()}`;
-        const vs = ensureVoiceSettings(currentProject);
-        vs.mode = "full_file";
+        currentProject.scenes_json.voice_settings.mode = "full_file";
 
         const { error: dbErr } = await sb
           .from("video_projects")
@@ -1325,7 +1567,7 @@
       const scenes = currentProject?.scenes_json?.scenes;
       if (!scenes || !scenes[el.dataset.scene]) return;
       scenes[el.dataset.scene].narration_segment = el.value;
-      if (ensureVoiceSettings(currentProject).mode !== "ai") {
+      if (currentProject.scenes_json.voice_settings?.mode !== "ai") {
         renderSceneRecorderCards();
       }
     }
@@ -1386,8 +1628,8 @@
     }
 
     function collectStudioEdits() {
-      onAiSettingChanged();
-      onVisualSettingChanged();
+      onAiSettingChanged(false);
+      onVisualSettingChanged(false);
       const scenes = currentProject.scenes_json?.scenes || [];
       document.querySelectorAll(".scene-narration").forEach(el => {
         scenes[el.dataset.scene].narration_segment = el.value.trim();
@@ -1459,7 +1701,7 @@
         currentProject.status = "rendering";
         currentProject.error_log = null;
         renderStudioHeaderAndVideo();
-        showToast("🚀 Render shuru hoyeche (Animations + Subtitles)! ~1 min wait korun.", "success");
+        showToast("🚀 Render shuru hoyeche! ~1 min wait korun.", "success");
         loadProjects(true);
       } catch (err) {
         showToast("Trigger error: " + (err.message || err), "error");
