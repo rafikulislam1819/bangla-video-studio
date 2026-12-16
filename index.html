@@ -141,7 +141,13 @@
       <div class="glass rounded-2xl p-4 space-y-2">
         <div class="flex items-center justify-between gap-2">
           <span id="studioStatus" class="px-2.5 py-1 rounded-full text-xs font-bold uppercase"></span>
-          <span id="studioChannel" class="text-xs text-slate-400"></span>
+          <div class="flex items-center gap-2">
+            <span id="studioChannel" class="text-xs text-slate-400"></span>
+            <button type="button" onclick="deleteCurrentProject()"
+              class="px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/30 border border-red-500/35 text-red-300 text-[11px] font-bold transition">
+              🗑 Delete
+            </button>
+          </div>
         </div>
         <div id="studioErrorBox" class="hidden p-2.5 rounded-xl bg-red-500/15 border border-red-500/30 text-xs text-red-200 break-words"></div>
       </div>
@@ -786,8 +792,14 @@
       box.innerHTML = projects.map(p => `
         <div onclick="openStudio('${esc(p.id)}')" class="glass rounded-2xl p-4 space-y-2 active:scale-[0.99] transition cursor-pointer">
           <div class="flex items-start justify-between gap-2">
-            <h3 class="text-sm font-bold text-white leading-snug line-clamp-2">${esc(p.yt_title || "Untitled Project")}</h3>
-            ${statusBadgeHtml(p.status)}
+            <h3 class="text-sm font-bold text-white leading-snug line-clamp-2 flex-1">${esc(p.yt_title || "Untitled Project")}</h3>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${statusBadgeHtml(p.status)}
+              <button type="button" title="Delete Project" onclick="deleteProjectById('${esc(p.id)}', event)"
+                class="px-2 py-0.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 border border-red-500/30 text-red-300 text-xs font-bold transition">
+                🗑
+              </button>
+            </div>
           </div>
           <div class="flex items-center justify-between text-xs text-slate-400">
             <span>${esc(p.channels?.handle || "@channel")}</span>
@@ -1721,6 +1733,79 @@
       } finally {
         btn.disabled = false;
         btn.textContent = "🚀 1-Click Render Video";
+      }
+    }
+
+    function extractStoragePath(urlStr, bucketName) {
+      if (!urlStr) return null;
+      const marker = `/object/public/${bucketName}/`;
+      const idx = urlStr.indexOf(marker);
+      if (idx === -1) return null;
+      return decodeURIComponent(urlStr.slice(idx + marker.length).split("?")[0]);
+    }
+
+    async function deleteCurrentProject() {
+      if (!currentProject) return;
+      await deleteProjectById(currentProject.id, null);
+    }
+
+    async function deleteProjectById(projectId, ev) {
+      if (ev) ev.stopPropagation();
+      const proj = projects.find(p => p.id === projectId) || (currentProject?.id === projectId ? currentProject : null);
+      const title = proj?.yt_title || "this project";
+      const ok = window.confirm(`"${title}" permanently delete korte chan?\n\n(Project, script ar rendered video sob muche jabe)`);
+      if (!ok) return;
+
+      showToast("🗑 Project delete hochhe...", "info");
+
+      try {
+        // 1. Delete DB row & verify deletion (catches silent RLS block)
+        const { data: deletedRows, error: delErr } = await sb
+          .from("video_projects")
+          .delete()
+          .eq("id", projectId)
+          .select("id");
+
+        if (delErr) throw delErr;
+        if (!deletedRows || deletedRows.length === 0) {
+          throw new Error("Supabase RLS delete block korche. SQL Editor theke DELETE policy add korun.");
+        }
+
+        // 2. Best-effort cleanup of rendered MP4 & voiceover files from Storage
+        try {
+          const mp4Path = extractStoragePath(proj?.rendered_video_url, "rendered-videos") || `${projectId}.mp4`;
+          await sb.storage.from("rendered-videos").remove([mp4Path]);
+        } catch (_) {}
+
+        try {
+          const voPaths = new Set();
+          const fullVo = extractStoragePath(proj?.voiceover_audio_url, "voiceovers");
+          if (fullVo) voPaths.add(fullVo);
+          const scenes = proj?.scenes_json?.scenes || [];
+          scenes.forEach(s => {
+            const p = extractStoragePath(s?.audio_url, "voiceovers");
+            if (p) voPaths.add(p);
+          });
+          if (voPaths.size > 0) {
+            await sb.storage.from("voiceovers").remove(Array.from(voPaths));
+          }
+        } catch (_) {}
+
+        // 3. Best-effort cleanup of linked topics_queue row
+        if (proj?.topic_id) {
+          try {
+            await sb.from("topics_queue").delete().eq("id", proj.topic_id);
+          } catch (_) {}
+        }
+
+        projects = projects.filter(p => p.id !== projectId);
+        renderProjectsList();
+        if (currentProject?.id === projectId) {
+          openTab("projects");
+        }
+        showToast("✅ Project deleted!", "success");
+      } catch (err) {
+        showToast("Delete failed: " + (err.message || err), "error");
       }
     }
 
