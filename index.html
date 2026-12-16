@@ -19,6 +19,7 @@
     }
     .glass { background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(148, 163, 184, 0.16); }
     .safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5rem); }
+    audio { filter: invert(0.92) hue-rotate(180deg); border-radius: 10px; }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -37,10 +38,7 @@
       <div class="text-center mb-6">
         <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-2xl">🎬</div>
         <h1 class="text-xl font-bold text-white">Bangla Video Studio</h1>
-        <p class="text-xs text-slate-400 mt-1">AI Script, Voiceover &amp; 1-Click Cloud Render</p>
-      </div>
-      <div id="keyWarning" class="hidden mb-4 p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-xs text-red-200">
-        <b>Setup baki ache:</b> index.html-e SUPABASE_ANON_KEY-er jaygay apnar Supabase anon public key paste korun.
+        <p class="text-xs text-slate-400 mt-1">Scene-Synced Voiceover, AI Voice Studio &amp; 1-Click Render</p>
       </div>
       <form id="loginForm" class="space-y-4">
         <div>
@@ -133,7 +131,7 @@
       </div>
     </main>
 
-    <!-- TAB 3: PROJECT STUDIO (EDIT, VOICE, RENDER) -->
+    <!-- TAB 3: PROJECT STUDIO (EDIT, VOICE STUDIO, RENDER) -->
     <main id="studioTab" class="hidden flex-1 p-4 space-y-4 pb-28">
       <!-- Status & Error -->
       <div class="glass rounded-2xl p-4 space-y-2">
@@ -156,6 +154,142 @@
         </div>
       </div>
 
+      <!-- VOICEOVER & AI VOICE STUDIO -->
+      <div class="glass rounded-2xl p-4 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-amber-400">🎙 Voiceover Studio</h3>
+          <span id="voModeBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-amber-300 border border-amber-500/30">🤖 AI Voice</span>
+        </div>
+
+        <!-- Mode Selector -->
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnSceneVoiceMode" type="button" onclick="selectVoiceMode('scene_mic')"
+            class="py-2.5 px-2 rounded-xl text-xs font-bold border transition">
+            🎤 My Voice (Scene Sync)
+          </button>
+          <button id="btnAiVoiceMode" type="button" onclick="selectVoiceMode('ai')"
+            class="py-2.5 px-2 rounded-xl text-xs font-bold border transition">
+            🤖 AI Voice Studio
+          </button>
+        </div>
+
+        <!-- PANEL A: SCENE-BY-SCENE RECORDING (100% EXACT SYNC) -->
+        <div id="sceneMicPanel" class="hidden space-y-3 pt-2 border-t border-slate-700/60">
+          <!-- Progress + Font Controls -->
+          <div class="flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+            <div>
+              <div id="sceneSyncProgressText" class="text-xs font-extrabold text-emerald-400">0 / 0 Scenes Confirmed</div>
+              <div class="text-[10px] text-slate-400">Proti scene alada record kore Confirm din = 100% Sync</div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="changeTeleFont(-2)" class="px-2 py-1 rounded-lg bg-slate-800 text-xs font-bold text-slate-200">A-</button>
+              <button type="button" onclick="changeTeleFont(2)" class="px-2 py-1 rounded-lg bg-slate-800 text-xs font-bold text-slate-200">A+</button>
+            </div>
+          </div>
+
+          <!-- Play All Confirmed Button -->
+          <div id="playAllRow" class="hidden flex items-center gap-2">
+            <button id="playAllBtn" type="button" onclick="togglePlayAllScenes()"
+              class="flex-1 py-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-xs font-extrabold">
+              ▶ Play All Confirmed Scenes
+            </button>
+          </div>
+
+          <!-- Scene Recorder Cards -->
+          <div id="sceneRecorderList" class="space-y-3"></div>
+
+          <!-- Optional 1-Take Full File Upload Accordion -->
+          <details class="rounded-xl bg-slate-900/60 border border-slate-800 p-3">
+            <summary class="text-xs font-semibold text-slate-400 cursor-pointer">📁 Optional: Full 1-Take Audio File Upload (.mp3 / .m4a)</summary>
+            <div class="mt-3 space-y-2">
+              <p class="text-[11px] text-slate-400">Puro video-r ekta audio file upload korle word-count o pause bujhe scene sync hobe (tobe uporer Scene-by-Scene recording 100% accurate).</p>
+              <div id="existingFullVoBox" class="hidden space-y-1">
+                <p class="text-[11px] text-emerald-400 font-semibold">Uploaded Full Voiceover:</p>
+                <audio id="existingFullVoPlayer" controls class="w-full h-9"></audio>
+              </div>
+              <input id="voiceFileInput" type="file" accept="audio/*" onchange="uploadFullVoiceFile(event)"
+                class="block w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-800 file:text-slate-200 file:font-semibold" />
+            </div>
+          </details>
+        </div>
+
+        <!-- PANEL B: AI VOICE STUDIO -->
+        <div id="aiVoicePanel" class="hidden space-y-3 pt-2 border-t border-slate-700/60">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Bengali Neural Voice</label>
+            <select id="aiVoiceSelect" onchange="onAiSettingChanged()"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
+              <option value="bn-IN-BashkarNeural">🇮🇳 Bashkar — Indian Bengali Male (Clear &amp; Bold)</option>
+              <option value="bn-IN-TanishaaNeural">🇮🇳 Tanishaa — Indian Bengali Female (Warm &amp; Crisp)</option>
+              <option value="bn-BD-PradeepNeural">🇧🇩 Pradeep — Bengali Male (Deep Documentary)</option>
+              <option value="bn-BD-NabanitaNeural">🇧🇩 Nabanita — Bengali Female (Smooth Storytelling)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1.5">Quick Style Preset</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="applyAiPreset('shorts')" class="preset-btn py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-[11px] font-bold text-slate-200">⚡ Shorts Energetic</button>
+              <button type="button" onclick="applyAiPreset('doc')" class="preset-btn py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-[11px] font-bold text-slate-200">🎬 Deep Documentary</button>
+              <button type="button" onclick="applyAiPreset('news')" class="preset-btn py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-[11px] font-bold text-slate-200">📰 Crisp Explainer</button>
+              <button type="button" onclick="applyAiPreset('calm')" class="preset-btn py-2 px-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-amber-500 text-[11px] font-bold text-slate-200">🌙 Calm Story</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Speed</label>
+              <select id="aiRateSelect" onchange="onAiSettingChanged()"
+                class="w-full px-2 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+                <option value="-8%">Slow (-8%)</option>
+                <option value="-4%">Calm (-4%)</option>
+                <option value="+0%">Normal (0%)</option>
+                <option value="+4%">Brisk (+4%)</option>
+                <option value="+6%">Crisp (+6%)</option>
+                <option value="+10%">Fast (+10%)</option>
+                <option value="+14%">Shorts (+14%)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Tone / Pitch</label>
+              <select id="aiPitchSelect" onchange="onAiSettingChanged()"
+                class="w-full px-2 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+                <option value="-5Hz">Very Deep (-5Hz)</option>
+                <option value="-3Hz">Deep (-3Hz)</option>
+                <option value="-1Hz">Warm (-1Hz)</option>
+                <option value="+0Hz">Natural (0Hz)</option>
+                <option value="+2Hz">Bright (+2Hz)</option>
+                <option value="+4Hz">Energetic (+4Hz)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Scene Gap</label>
+              <select id="scenePauseSelect" onchange="onAiSettingChanged()"
+                class="w-full px-2 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+                <option value="0.25">Tight (0.25s)</option>
+                <option value="0.35">Normal (0.35s)</option>
+                <option value="0.5">Relaxed (0.50s)</option>
+                <option value="0.7">Slow (0.70s)</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 cursor-pointer">
+            <div>
+              <div class="text-xs font-bold text-white">🎚 Studio Audio Mastering</div>
+              <div class="text-[10px] text-slate-400">Vocal clarity EQ, noise cleanup &amp; YouTube -14 LUFS loudness</div>
+            </div>
+            <input id="studioMasteringToggle" type="checkbox" checked onchange="onAiSettingChanged()"
+              class="w-5 h-5 accent-amber-500 rounded" />
+          </label>
+
+          <button type="button" onclick="saveVoiceSettingsToDb(false)"
+            class="w-full py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 text-xs font-extrabold">
+            💾 Save AI Voice Studio Settings
+          </button>
+        </div>
+      </div>
+
       <!-- YouTube Metadata -->
       <div class="glass rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
@@ -168,61 +302,6 @@
           class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200"></textarea>
       </div>
 
-      <!-- Voiceover Controls -->
-      <div class="glass rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-amber-400">🎙 Voiceover</h3>
-          <span id="voModeBadge" class="text-xs px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">AI Bengali TTS</span>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2">
-          <button id="btnAiVoice" onclick="setAiVoiceMode()" class="py-2 rounded-xl text-xs font-bold border">🤖 Auto AI Voice</button>
-          <button id="btnCustomVoice" onclick="showCustomVoicePanel()" class="py-2 rounded-xl text-xs font-bold border">🎤 My Voice</button>
-        </div>
-
-        <div id="customVoicePanel" class="hidden space-y-3 pt-2 border-t border-slate-700/60">
-          <!-- TELEPROMPTER READING SCRIPT BOX -->
-          <div id="teleprompterCard" class="rounded-xl bg-slate-950/90 border border-amber-500/40 p-3 space-y-2.5 transition">
-            <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
-              <span class="text-xs font-extrabold text-amber-400">📜 Teleprompter Script</span>
-              <div class="flex items-center gap-1.5">
-                <button type="button" onclick="changeTeleFont(-2)" class="px-2 py-0.5 rounded-md bg-slate-800 text-xs font-bold text-slate-200">A-</button>
-                <button type="button" onclick="changeTeleFont(2)" class="px-2 py-0.5 rounded-md bg-slate-800 text-xs font-bold text-slate-200">A+</button>
-                <button type="button" onclick="copyTeleScript()" class="px-2 py-0.5 rounded-md bg-slate-800 text-xs font-semibold text-slate-200">📋</button>
-              </div>
-            </div>
-            <div id="teleprompterContent" class="max-h-72 overflow-y-auto space-y-3 pr-1 leading-relaxed text-white"></div>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <button id="recordToggleBtn" onclick="toggleRecording()"
-              class="flex-1 py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold shadow">
-              ● Start Mic Recording
-            </button>
-            <span id="recordTimer" class="text-xs font-mono text-slate-200 bg-slate-900 border border-slate-700 px-2.5 py-2.5 rounded-xl w-16 text-center">00:00</span>
-          </div>
-
-          <div id="recordedPreviewBox" class="hidden space-y-2 p-2.5 rounded-xl bg-slate-900/80 border border-slate-700">
-            <audio id="recordedAudioPlayer" controls class="w-full h-9"></audio>
-            <button id="uploadRecBtn" onclick="uploadRecordedVoice()"
-              class="w-full py-2.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-extrabold">
-              ⬆ Save This Recording to Project
-            </button>
-          </div>
-
-          <div id="existingVoBox" class="hidden space-y-1.5 pt-1 border-t border-slate-800">
-            <p class="text-xs text-emerald-400 font-semibold">Saved Custom Voiceover:</p>
-            <audio id="existingVoPlayer" controls class="w-full h-9"></audio>
-          </div>
-
-          <div class="pt-1">
-            <label class="block text-xs text-slate-400 mb-1">Or upload audio file (.mp3 / .m4a / .wav):</label>
-            <input id="voiceFileInput" type="file" accept="audio/*" onchange="uploadVoiceFile(event)"
-              class="block w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-800 file:text-slate-200 file:font-semibold" />
-          </div>
-        </div>
-      </div>
-
       <!-- Background Music (Optional) -->
       <div id="bgmCard" class="hidden glass rounded-2xl p-4 space-y-2">
         <label class="block text-sm font-bold text-amber-400">🎵 Background Music</label>
@@ -231,7 +310,7 @@
 
       <!-- Scenes Editor -->
       <div class="space-y-3">
-        <h3 class="text-sm font-bold text-amber-400 px-1">🎞 Scenes &amp; Bengali Script</h3>
+        <h3 class="text-sm font-bold text-amber-400 px-1">🎞 Scenes &amp; Bengali Script Editor</h3>
         <div id="scenesContainer" class="space-y-3"></div>
       </div>
     </main>
@@ -286,14 +365,31 @@
     let audioAssets = [];
     let currentProject = null;
     let pollTimer = null;
-    let teleFontSize = 18;
+    let teleFontSize = 17;
 
-    // Mic recorder state
+    // Scene-by-scene recording state
+    let activeRecSceneIdx = null;
     let mediaRecorder = null;
-    let recordedChunks = [];
-    let recordedBlob = null;
+    let recChunks = [];
     let recTimerInterval = null;
     let recSeconds = 0;
+    // Draft takes per scene index: { [idx]: { blob, url, durText } }
+    let sceneDrafts = {};
+    let uploadingSceneIdx = null;
+
+    // Sequential "Play All" player
+    let playAllActive = false;
+    let playAllAudio = null;
+    let playAllPlayingIdx = null;
+
+    const DEFAULT_VOICE_SETTINGS = {
+      mode: "ai",
+      ai_voice: "bn-IN-BashkarNeural",
+      ai_rate: "+6%",
+      ai_pitch: "+1Hz",
+      scene_pause_sec: 0.35,
+      studio_mastering: true
+    };
 
     function showToast(msg, type = "info") {
       const t = document.getElementById("toast");
@@ -311,6 +407,11 @@
       return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
 
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    }
+
     function statusBadgeHtml(status) {
       const map = {
         draft: "bg-amber-500/20 text-amber-300 border border-amber-500/40",
@@ -321,13 +422,23 @@
       return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${map[status] || map.draft}">${esc(status || "draft")}</span>`;
     }
 
-    async function init() {
-      if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes("PASTE_YOUR")) {
-        document.getElementById("keyWarning").classList.remove("hidden");
-        return;
+    function ensureVoiceSettings(proj) {
+      if (!proj.scenes_json) proj.scenes_json = { scenes: [] };
+      const scenes = proj.scenes_json.scenes || [];
+      const hasSceneAudio = scenes.some(s => !!(s.audio_url && s.audio_url.trim()));
+      const existing = proj.scenes_json.voice_settings || {};
+      const merged = { ...DEFAULT_VOICE_SETTINGS, ...existing };
+      if (!existing.mode) {
+        if (hasSceneAudio) merged.mode = "scene_mic";
+        else if (proj.voiceover_audio_url) merged.mode = "full_file";
+        else merged.mode = "ai";
       }
-      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      proj.scenes_json.voice_settings = merged;
+      return merged;
+    }
 
+    async function init() {
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       const { data: { session } } = await sb.auth.getSession();
       if (session) onSignedIn();
 
@@ -339,7 +450,6 @@
 
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!sb) return showToast("Age index.html-e SUPABASE_ANON_KEY bosan!", "error");
       const btn = document.getElementById("loginBtn");
       btn.disabled = true;
       btn.textContent = "Logging in...";
@@ -353,6 +463,8 @@
     });
 
     async function logout() {
+      stopPlayAll();
+      stopActiveRecording(true);
       if (sb) await sb.auth.signOut();
     }
 
@@ -378,7 +490,9 @@
         if (currentProject) {
           const fresh = projects.find(p => p.id === currentProject.id);
           if (fresh && (fresh.status !== currentProject.status || fresh.rendered_video_url !== currentProject.rendered_video_url)) {
-            currentProject = JSON.parse(JSON.stringify(fresh));
+            currentProject.status = fresh.status;
+            currentProject.error_log = fresh.error_log;
+            currentProject.rendered_video_url = fresh.rendered_video_url;
             renderStudioHeaderAndVideo();
             if (fresh.status === "rendered") showToast("🎉 Video render complete!", "success");
             if (fresh.status === "failed") showToast("Render failed. Error log dekhun.", "error");
@@ -420,6 +534,14 @@
       renderProjectsList();
     }
 
+    function getProjectVoiceLabel(p) {
+      const vs = p.scenes_json?.voice_settings;
+      const sceneCount = (p.scenes_json?.scenes || []).filter(s => s.audio_url).length;
+      if (vs?.mode === "scene_mic" || sceneCount > 0) return `🎤 Scene Sync (${sceneCount})`;
+      if (p.voiceover_audio_url) return "🎤 Custom Audio";
+      return "🤖 AI Studio";
+    }
+
     function renderProjectsList() {
       document.getElementById("projectCount").textContent = `${projects.length} videos`;
       const box = document.getElementById("projectsList");
@@ -435,13 +557,18 @@
           </div>
           <div class="flex items-center justify-between text-xs text-slate-400">
             <span>${esc(p.channels?.handle || "@channel")}</span>
-            <span>${p.voiceover_audio_url ? "🎤 My Voice" : "🤖 AI Voice"} • ${new Date(p.created_at).toLocaleDateString()}</span>
+            <span>${getProjectVoiceLabel(p)} • ${new Date(p.created_at).toLocaleDateString()}</span>
           </div>
         </div>
       `).join("");
     }
 
     function openTab(tab) {
+      if (tab !== "studio") {
+        stopPlayAll();
+        stopActiveRecording(true);
+        currentProject = null;
+      }
       document.getElementById("projectsTab").classList.toggle("hidden", tab !== "projects");
       document.getElementById("createTab").classList.toggle("hidden", tab !== "create");
       document.getElementById("studioTab").classList.toggle("hidden", tab !== "studio");
@@ -457,7 +584,6 @@
       document.getElementById("navCreate").className =
         `py-3 flex flex-col items-center gap-0.5 text-xs ${tab === "create" ? "text-amber-400 font-bold" : "text-slate-400 font-semibold"}`;
 
-      if (tab !== "studio") currentProject = null;
       window.scrollTo(0, 0);
     }
 
@@ -524,18 +650,21 @@
     function openStudio(projectId) {
       const found = projects.find(p => p.id === projectId);
       if (!found) return;
+      stopPlayAll();
+      stopActiveRecording(true);
+      Object.values(sceneDrafts).forEach(d => { if (d?.url) URL.revokeObjectURL(d.url); });
+      sceneDrafts = {};
+      uploadingSceneIdx = null;
+
       currentProject = JSON.parse(JSON.stringify(found));
-      recordedBlob = null;
-      document.getElementById("recordedPreviewBox").classList.add("hidden");
+      ensureVoiceSettings(currentProject);
 
       renderStudioHeaderAndVideo();
-
       document.getElementById("editYtTitle").value = currentProject.yt_title || "";
       document.getElementById("editYtDesc").value = currentProject.yt_description || "";
 
-      // Voiceover & Teleprompter UI
-      renderTeleprompter();
-      updateVoiceUiState();
+      syncAiControlsFromState();
+      renderVoiceStudioUI();
 
       // BGM dropdown
       const bgmCard = document.getElementById("bgmCard");
@@ -550,50 +679,6 @@
 
       renderScenesEditor();
       openTab("studio");
-    }
-
-    function renderTeleprompter() {
-      const box = document.getElementById("teleprompterContent");
-      if (!box || !currentProject) return;
-      const scenes = currentProject.scenes_json?.scenes || [];
-      if (!scenes.length) {
-        const fallback = currentProject.voiceover_script || "Kono script pawa jayni.";
-        box.innerHTML = `<p style="font-size:${teleFontSize}px" class="font-semibold text-slate-100">${esc(fallback)}</p>`;
-        return;
-      }
-      box.innerHTML = scenes.map((sc, idx) => `
-        <div class="rounded-lg bg-slate-900/90 border border-slate-800 p-3 space-y-1.5">
-          <div class="flex items-center justify-between text-[11px] font-bold text-amber-400">
-            <span>SCENE ${idx + 1} • ${esc(sc.type || "")}</span>
-            <span class="text-slate-400">~${esc(sc.duration_sec || 10)}s</span>
-          </div>
-          <p style="font-size:${teleFontSize}px; line-height:1.65;" class="font-semibold text-white">
-            ${esc(sc.narration_segment || "")}
-          </p>
-        </div>
-        ${idx < scenes.length - 1 ? `<div class="text-center text-[10px] font-semibold tracking-wider text-slate-500">— 1 sec thamun —</div>` : ""}
-      `).join("");
-    }
-
-    function changeTeleFont(delta) {
-      teleFontSize = Math.min(28, Math.max(14, teleFontSize + delta));
-      renderTeleprompter();
-    }
-
-    function copyTeleScript() {
-      if (!currentProject) return;
-      const scenes = currentProject.scenes_json?.scenes || [];
-      const txt = scenes.length
-        ? scenes.map((s, i) => `Scene ${i + 1}:\n${s.narration_segment || ""}`).join("\n\n")
-        : (currentProject.voiceover_script || "");
-      navigator.clipboard.writeText(txt).then(() => showToast("Script copied!", "success"));
-    }
-
-    function syncSceneNarration(el) {
-      const scenes = currentProject?.scenes_json?.scenes;
-      if (!scenes || !scenes[el.dataset.scene]) return;
-      scenes[el.dataset.scene].narration_segment = el.value;
-      renderTeleprompter();
     }
 
     function renderStudioHeaderAndVideo() {
@@ -617,6 +702,503 @@
         vCard.classList.remove("hidden");
       } else {
         vCard.classList.add("hidden");
+      }
+    }
+
+    // ==============================================
+    // VOICEOVER STUDIO (SCENE-BY-SCENE + AI STUDIO)
+    // ==============================================
+    function syncAiControlsFromState() {
+      const vs = ensureVoiceSettings(currentProject);
+      setSelectVal("aiVoiceSelect", vs.ai_voice, "bn-IN-BashkarNeural");
+      setSelectVal("aiRateSelect", vs.ai_rate, "+6%");
+      setSelectVal("aiPitchSelect", vs.ai_pitch, "+0Hz");
+      setSelectVal("scenePauseSelect", String(vs.scene_pause_sec ?? 0.35), "0.35");
+      document.getElementById("studioMasteringToggle").checked = vs.studio_mastering !== false;
+    }
+
+    function setSelectVal(id, val, fallback) {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      const exists = Array.from(sel.options).some(o => o.value === val);
+      sel.value = exists ? val : fallback;
+    }
+
+    function onAiSettingChanged() {
+      if (!currentProject) return;
+      const vs = ensureVoiceSettings(currentProject);
+      vs.ai_voice = document.getElementById("aiVoiceSelect").value;
+      vs.ai_rate = document.getElementById("aiRateSelect").value;
+      vs.ai_pitch = document.getElementById("aiPitchSelect").value;
+      vs.scene_pause_sec = parseFloat(document.getElementById("scenePauseSelect").value || "0.35");
+      vs.studio_mastering = document.getElementById("studioMasteringToggle").checked;
+    }
+
+    function applyAiPreset(preset) {
+      const map = {
+        shorts: { rate: "+10%", pitch: "+2Hz", pause: "0.25" },
+        doc: { rate: "+0%", pitch: "-3Hz", pause: "0.5" },
+        news: { rate: "+6%", pitch: "+0Hz", pause: "0.35" },
+        calm: { rate: "-4%", pitch: "-1Hz", pause: "0.5" }
+      };
+      const p = map[preset];
+      if (!p) return;
+      setSelectVal("aiRateSelect", p.rate, "+6%");
+      setSelectVal("aiPitchSelect", p.pitch, "+0Hz");
+      setSelectVal("scenePauseSelect", p.pause, "0.35");
+      document.getElementById("studioMasteringToggle").checked = true;
+      onAiSettingChanged();
+      showToast("Preset applied! Save ba Render din.", "info");
+    }
+
+    async function selectVoiceMode(mode) {
+      if (!currentProject) return;
+      stopPlayAll();
+      stopActiveRecording(true);
+      const vs = ensureVoiceSettings(currentProject);
+      vs.mode = mode;
+      renderVoiceStudioUI();
+      await saveVoiceSettingsToDb(true);
+      showToast(mode === "scene_mic" ? "🎤 Scene-by-Scene Voice Mode Active" : "🤖 AI Voice Studio Mode Active", "info");
+    }
+
+    async function saveVoiceSettingsToDb(silent = false) {
+      if (!currentProject) return;
+      onAiSettingChanged();
+      const vs = ensureVoiceSettings(currentProject);
+      const payload = { scenes_json: currentProject.scenes_json };
+      if (vs.mode === "ai") {
+        payload.voiceover_audio_url = null;
+        currentProject.voiceover_audio_url = null;
+      }
+      const { error } = await sb.from("video_projects").update(payload).eq("id", currentProject.id);
+      if (error) return showToast("Save error: " + error.message, "error");
+      if (!silent) showToast("✅ AI Voice Studio settings saved!", "success");
+      loadProjects(true);
+    }
+
+    function renderVoiceStudioUI() {
+      if (!currentProject) return;
+      const vs = ensureVoiceSettings(currentProject);
+      const isSceneMic = vs.mode === "scene_mic" || vs.mode === "full_file";
+
+      document.getElementById("btnSceneVoiceMode").className =
+        `py-2.5 px-2 rounded-xl text-xs font-bold border transition ${isSceneMic ? "bg-amber-500/20 border-amber-500 text-amber-300" : "bg-slate-900 border-slate-700 text-slate-400"}`;
+      document.getElementById("btnAiVoiceMode").className =
+        `py-2.5 px-2 rounded-xl text-xs font-bold border transition ${!isSceneMic ? "bg-amber-500/20 border-amber-500 text-amber-300" : "bg-slate-900 border-slate-700 text-slate-400"}`;
+
+      document.getElementById("sceneMicPanel").classList.toggle("hidden", !isSceneMic);
+      document.getElementById("aiVoicePanel").classList.toggle("hidden", isSceneMic);
+
+      const scenes = currentProject.scenes_json?.scenes || [];
+      const confirmedCount = scenes.filter(s => !!(s.audio_url && s.audio_url.trim())).length;
+
+      if (vs.mode === "scene_mic") {
+        document.getElementById("voModeBadge").textContent = `🎤 Scene Sync (${confirmedCount}/${scenes.length})`;
+      } else if (vs.mode === "full_file" && currentProject.voiceover_audio_url) {
+        document.getElementById("voModeBadge").textContent = "🎤 1-Take Audio";
+      } else {
+        document.getElementById("voModeBadge").textContent = "🤖 AI Voice Studio";
+      }
+
+      // Full file preview inside optional details
+      const exFullBox = document.getElementById("existingFullVoBox");
+      if (currentProject.voiceover_audio_url) {
+        exFullBox.classList.remove("hidden");
+        document.getElementById("existingFullVoPlayer").src = currentProject.voiceover_audio_url;
+      } else {
+        exFullBox.classList.add("hidden");
+      }
+
+      if (isSceneMic) renderSceneRecorderCards();
+    }
+
+    function changeTeleFont(delta) {
+      teleFontSize = Math.min(26, Math.max(13, teleFontSize + delta));
+      renderSceneRecorderCards();
+    }
+
+    function renderSceneRecorderCards() {
+      const container = document.getElementById("sceneRecorderList");
+      if (!container || !currentProject) return;
+      const scenes = currentProject.scenes_json?.scenes || [];
+      const confirmedCount = scenes.filter(s => !!(s.audio_url && s.audio_url.trim())).length;
+
+      document.getElementById("sceneSyncProgressText").textContent =
+        `${confirmedCount} / ${scenes.length} Scenes Confirmed`;
+
+      const playAllRow = document.getElementById("playAllRow");
+      playAllRow.classList.toggle("hidden", confirmedCount === 0);
+
+      if (!scenes.length) {
+        container.innerHTML = `<div class="text-xs text-slate-400 p-3 text-center">Kono scene pawa jayni.</div>`;
+        return;
+      }
+
+      container.innerHTML = scenes.map((sc, idx) => {
+        const isRecording = activeRecSceneIdx === idx;
+        const draft = sceneDrafts[idx];
+        const confirmedUrl = (sc.audio_url || "").trim();
+        const isUploading = uploadingSceneIdx === idx;
+        const isPlayingAllThis = playAllActive && playAllPlayingIdx === idx;
+
+        let borderClass = "border-slate-800 bg-slate-950/85";
+        let badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">Not Recorded</span>`;
+
+        if (isRecording) {
+          borderClass = "border-red-500 ring-2 ring-red-500/40 bg-red-950/20";
+          badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 animate-pulse">● REC <span id="recTimer_${idx}">${fmtTime(recSeconds)}</span></span>`;
+        } else if (draft) {
+          borderClass = "border-amber-500/70 bg-amber-950/15";
+          badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">Draft — Play &amp; Confirm</span>`;
+        } else if (confirmedUrl) {
+          borderClass = isPlayingAllThis ? "border-sky-400 ring-2 ring-sky-400/40 bg-sky-950/25" : "border-emerald-500/45 bg-emerald-950/15";
+          badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">✅ Confirmed</span>`;
+        }
+
+        let controlsHtml = "";
+
+        if (isRecording) {
+          controlsHtml = `
+            <button type="button" onclick="stopSceneRecording()"
+              class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold shadow-lg">
+              ■ Stop Recording Scene ${idx + 1}
+            </button>
+          `;
+        } else if (draft) {
+          controlsHtml = `
+            <div class="space-y-2.5 pt-1">
+              <audio id="draftAudio_${idx}" src="${draft.url}" controls class="w-full h-9"></audio>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="playSceneDraft(${idx})"
+                  class="py-2.5 rounded-xl bg-sky-500/20 border border-sky-500/40 text-sky-300 text-xs font-bold">
+                  ▶ Play
+                </button>
+                <button type="button" onclick="rerecordScene(${idx})" ${isUploading ? "disabled" : ""}
+                  class="py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold">
+                  ↺ Re-record
+                </button>
+                <button type="button" onclick="confirmSceneRecording(${idx})" ${isUploading ? "disabled" : ""}
+                  class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">
+                  ${isUploading ? "⏳ Saving..." : "✅ Confirm"}
+                </button>
+              </div>
+            </div>
+          `;
+        } else if (confirmedUrl) {
+          controlsHtml = `
+            <div class="space-y-2 pt-1">
+              <audio id="confirmedAudio_${idx}" src="${esc(confirmedUrl)}" controls class="w-full h-9"></audio>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="playConfirmedScene(${idx})"
+                  class="py-2 rounded-xl bg-sky-500/20 border border-sky-500/40 text-sky-300 text-xs font-bold">
+                  ▶ Play
+                </button>
+                <button type="button" onclick="startSceneRecording(${idx})"
+                  class="py-2 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold">
+                  ↺ Re-record
+                </button>
+                <button type="button" onclick="clearSceneAudio(${idx})"
+                  class="py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-400 text-xs font-semibold">
+                  🗑 Clear
+                </button>
+              </div>
+            </div>
+          `;
+        } else {
+          controlsHtml = `
+            <div class="flex items-center gap-2 pt-1">
+              <button type="button" onclick="startSceneRecording(${idx})"
+                class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold shadow">
+                ● Record Scene ${idx + 1}
+              </button>
+              <label class="px-3 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold cursor-pointer" title="Upload audio for Scene ${idx + 1}">
+                📁
+                <input type="file" accept="audio/*" class="hidden" onchange="uploadSingleSceneFile(event, ${idx})" />
+              </label>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="rounded-2xl border p-3.5 space-y-2.5 transition ${borderClass}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-extrabold text-amber-400">SCENE ${idx + 1} • ${esc(sc.type || "")}</span>
+              ${badgeHtml}
+            </div>
+            <p style="font-size:${teleFontSize}px; line-height:1.65;" class="font-semibold text-white bg-slate-900/75 rounded-xl p-3 border border-slate-800/80">
+              ${esc(sc.narration_segment || "No narration text")}
+            </p>
+            ${controlsHtml}
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function startSceneRecording(idx) {
+      stopPlayAll();
+      if (activeRecSceneIdx !== null) {
+        stopActiveRecording(true);
+      }
+      // Clear any previous draft for this scene
+      if (sceneDrafts[idx]?.url) {
+        URL.revokeObjectURL(sceneDrafts[idx].url);
+        delete sceneDrafts[idx];
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeType =
+          MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" :
+          MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" :
+          MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "";
+
+        mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+        recChunks = [];
+        activeRecSceneIdx = idx;
+        recSeconds = 0;
+
+        mediaRecorder.ondataavailable = e => {
+          if (e.data && e.data.size > 0) recChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          const finishedIdx = activeRecSceneIdx;
+          activeRecSceneIdx = null;
+          clearInterval(recTimerInterval);
+          if (finishedIdx !== null && recChunks.length > 0 && !mediaRecorder._cancelled) {
+            const blob = new Blob(recChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+            const url = URL.createObjectURL(blob);
+            sceneDrafts[finishedIdx] = { blob, url };
+          }
+          renderSceneRecorderCards();
+        };
+
+        mediaRecorder.start();
+        renderSceneRecorderCards();
+
+        clearInterval(recTimerInterval);
+        recTimerInterval = setInterval(() => {
+          recSeconds++;
+          const el = document.getElementById(`recTimer_${idx}`);
+          if (el) el.textContent = fmtTime(recSeconds);
+        }, 1000);
+      } catch (err) {
+        activeRecSceneIdx = null;
+        showToast("Mic permission denied: " + err.message, "error");
+      }
+    }
+
+    function stopSceneRecording() {
+      stopActiveRecording(false);
+    }
+
+    function stopActiveRecording(cancel = false) {
+      clearInterval(recTimerInterval);
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder._cancelled = cancel;
+        mediaRecorder.stop();
+      } else {
+        activeRecSceneIdx = null;
+      }
+    }
+
+    function playSceneDraft(idx) {
+      const el = document.getElementById(`draftAudio_${idx}`);
+      if (el) {
+        el.currentTime = 0;
+        el.play();
+      }
+    }
+
+    function playConfirmedScene(idx) {
+      stopPlayAll();
+      const el = document.getElementById(`confirmedAudio_${idx}`);
+      if (el) {
+        el.currentTime = 0;
+        el.play();
+      }
+    }
+
+    function rerecordScene(idx) {
+      if (sceneDrafts[idx]?.url) {
+        URL.revokeObjectURL(sceneDrafts[idx].url);
+        delete sceneDrafts[idx];
+      }
+      startSceneRecording(idx);
+    }
+
+    async function confirmSceneRecording(idx) {
+      const draft = sceneDrafts[idx];
+      if (!draft || !currentProject) return;
+      uploadingSceneIdx = idx;
+      renderSceneRecorderCards();
+
+      try {
+        const blob = draft.blob;
+        const ext = (blob.type || "").includes("mp4") ? "m4a" : "webm";
+        await uploadAndSaveSingleScene(idx, blob, ext);
+        URL.revokeObjectURL(draft.url);
+        delete sceneDrafts[idx];
+        showToast(`✅ Scene ${idx + 1} voice confirmed & saved!`, "success");
+      } catch (err) {
+        showToast("Upload failed: " + (err.message || err), "error");
+      } finally {
+        uploadingSceneIdx = null;
+        renderVoiceStudioUI();
+      }
+    }
+
+    async function uploadSingleSceneFile(event, idx) {
+      const file = event.target.files?.[0];
+      if (!file || !currentProject) return;
+      const ext = file.name.split(".").pop()?.toLowerCase() || "mp3";
+      uploadingSceneIdx = idx;
+      renderSceneRecorderCards();
+      try {
+        await uploadAndSaveSingleScene(idx, file, ext);
+        showToast(`✅ Scene ${idx + 1} audio saved!`, "success");
+      } catch (err) {
+        showToast("Upload failed: " + (err.message || err), "error");
+      } finally {
+        uploadingSceneIdx = null;
+        renderVoiceStudioUI();
+      }
+    }
+
+    async function uploadAndSaveSingleScene(idx, blob, ext) {
+      const filePath = `${currentProject.id}_scene_${idx}.${ext}`;
+      const { error: upErr } = await sb.storage.from("voiceovers").upload(filePath, blob, {
+        upsert: true,
+        contentType: blob.type || "audio/webm"
+      });
+      if (upErr) throw upErr;
+
+      const { data: pub } = sb.storage.from("voiceovers").getPublicUrl(filePath);
+      const finalUrl = `${pub.publicUrl}?v=${Date.now()}`;
+
+      currentProject.scenes_json.scenes[idx].audio_url = finalUrl;
+      const vs = ensureVoiceSettings(currentProject);
+      vs.mode = "scene_mic";
+
+      const { error: dbErr } = await sb
+        .from("video_projects")
+        .update({ scenes_json: currentProject.scenes_json })
+        .eq("id", currentProject.id);
+      if (dbErr) throw dbErr;
+
+      loadProjects(true);
+    }
+
+    async function clearSceneAudio(idx) {
+      if (!currentProject) return;
+      stopPlayAll();
+      delete currentProject.scenes_json.scenes[idx].audio_url;
+      const { error } = await sb
+        .from("video_projects")
+        .update({ scenes_json: currentProject.scenes_json })
+        .eq("id", currentProject.id);
+      if (error) return showToast("Error: " + error.message, "error");
+      showToast(`Scene ${idx + 1} audio cleared`, "info");
+      renderVoiceStudioUI();
+      loadProjects(true);
+    }
+
+    // Play All Confirmed Scenes sequentially
+    function togglePlayAllScenes() {
+      if (playAllActive) {
+        stopPlayAll();
+        return;
+      }
+      const scenes = currentProject?.scenes_json?.scenes || [];
+      const queue = scenes
+        .map((s, i) => ({ idx: i, url: (s.audio_url || "").trim() }))
+        .filter(x => x.url);
+      if (!queue.length) return showToast("Kono confirmed scene audio nei", "error");
+
+      playAllActive = true;
+      const btn = document.getElementById("playAllBtn");
+      if (btn) btn.textContent = "■ Stop Preview";
+
+      let qPos = 0;
+      function playNext() {
+        if (!playAllActive || qPos >= queue.length) {
+          stopPlayAll();
+          return;
+        }
+        const item = queue[qPos++];
+        playAllPlayingIdx = item.idx;
+        renderSceneRecorderCards();
+        playAllAudio = new Audio(item.url);
+        playAllAudio.onended = () => {
+          if (playAllActive) setTimeout(playNext, 300);
+        };
+        playAllAudio.onerror = () => {
+          if (playAllActive) playNext();
+        };
+        playAllAudio.play().catch(() => stopPlayAll());
+      }
+      playNext();
+    }
+
+    function stopPlayAll() {
+      playAllActive = false;
+      playAllPlayingIdx = null;
+      if (playAllAudio) {
+        playAllAudio.pause();
+        playAllAudio = null;
+      }
+      const btn = document.getElementById("playAllBtn");
+      if (btn) btn.textContent = "▶ Play All Confirmed Scenes";
+      if (currentProject) renderSceneRecorderCards();
+    }
+
+    // Optional Full 1-Take Audio Upload
+    async function uploadFullVoiceFile(event) {
+      const file = event.target.files?.[0];
+      if (!file || !currentProject) return;
+      const ext = file.name.split(".").pop()?.toLowerCase() || "mp3";
+      showToast("Uploading full audio file...", "info");
+      try {
+        const filePath = `${currentProject.id}.${ext}`;
+        const { error: upErr } = await sb.storage.from("voiceovers").upload(filePath, file, {
+          upsert: true,
+          contentType: file.type || "audio/mpeg"
+        });
+        if (upErr) throw upErr;
+        const { data: pub } = sb.storage.from("voiceovers").getPublicUrl(filePath);
+        const finalUrl = `${pub.publicUrl}?v=${Date.now()}`;
+        const vs = ensureVoiceSettings(currentProject);
+        vs.mode = "full_file";
+
+        const { error: dbErr } = await sb
+          .from("video_projects")
+          .update({
+            voiceover_audio_url: finalUrl,
+            scenes_json: currentProject.scenes_json
+          })
+          .eq("id", currentProject.id);
+        if (dbErr) throw dbErr;
+
+        currentProject.voiceover_audio_url = finalUrl;
+        renderVoiceStudioUI();
+        loadProjects(true);
+        showToast("🎤 Full audio file saved!", "success");
+      } catch (err) {
+        showToast("Upload failed: " + (err.message || err), "error");
+      }
+    }
+
+    // ==============================================
+    // SCENES EDITOR & PROJECT SAVE / RENDER
+    // ==============================================
+    function syncSceneNarration(el) {
+      const scenes = currentProject?.scenes_json?.scenes;
+      if (!scenes || !scenes[el.dataset.scene]) return;
+      scenes[el.dataset.scene].narration_segment = el.value;
+      if (ensureVoiceSettings(currentProject).mode !== "ai") {
+        renderSceneRecorderCards();
       }
     }
 
@@ -676,6 +1258,7 @@
     }
 
     function collectStudioEdits() {
+      onAiSettingChanged();
       const scenes = currentProject.scenes_json?.scenes || [];
       document.querySelectorAll(".scene-narration").forEach(el => {
         scenes[el.dataset.scene].narration_segment = el.value.trim();
@@ -722,6 +1305,14 @@
 
     async function triggerRender() {
       if (!currentProject) return;
+      const unconfirmedCount = Object.keys(sceneDrafts).length;
+      if (unconfirmedCount > 0) {
+        showToast("Age draft recording-gulo Confirm ba Re-record korun!", "error");
+        return;
+      }
+      stopPlayAll();
+      stopActiveRecording(true);
+
       const saved = await saveProjectEdits(true);
       if (!saved) return;
 
@@ -739,7 +1330,7 @@
         currentProject.status = "rendering";
         currentProject.error_log = null;
         renderStudioHeaderAndVideo();
-        showToast("🚀 Cloud render shuru hoyeche! ~1 min wait korun.", "success");
+        showToast("🚀 Frame-synced Cloud Render shuru hoyeche! ~1 min wait korun.", "success");
         loadProjects(true);
       } catch (err) {
         showToast("Trigger error: " + (err.message || err), "error");
@@ -752,132 +1343,6 @@
     function copyMeta() {
       const txt = document.getElementById("editYtTitle").value + "\n\n" + document.getElementById("editYtDesc").value;
       navigator.clipboard.writeText(txt).then(() => showToast("Title & Description copied!", "success"));
-    }
-
-    // === VOICEOVER FUNCTIONS ===
-    function updateVoiceUiState() {
-      const hasCustom = !!currentProject.voiceover_audio_url;
-      document.getElementById("voModeBadge").textContent = hasCustom ? "🎤 Custom Voice" : "🤖 AI Bengali TTS";
-      document.getElementById("btnAiVoice").className =
-        `py-2 rounded-xl text-xs font-bold border ${!hasCustom ? "bg-amber-500/20 border-amber-500 text-amber-300" : "bg-slate-900 border-slate-700 text-slate-400"}`;
-      document.getElementById("btnCustomVoice").className =
-        `py-2 rounded-xl text-xs font-bold border ${hasCustom ? "bg-amber-500/20 border-amber-500 text-amber-300" : "bg-slate-900 border-slate-700 text-slate-400"}`;
-
-      document.getElementById("customVoicePanel").classList.toggle("hidden", !hasCustom);
-      const exBox = document.getElementById("existingVoBox");
-      if (hasCustom) {
-        exBox.classList.remove("hidden");
-        document.getElementById("existingVoPlayer").src = currentProject.voiceover_audio_url;
-      } else {
-        exBox.classList.add("hidden");
-      }
-    }
-
-    async function setAiVoiceMode() {
-      const { error } = await sb.from("video_projects").update({ voiceover_audio_url: null }).eq("id", currentProject.id);
-      if (error) return showToast(error.message, "error");
-      currentProject.voiceover_audio_url = null;
-      updateVoiceUiState();
-      showToast("AI Bengali Voice selected", "success");
-    }
-
-    function showCustomVoicePanel() {
-      renderTeleprompter();
-      document.getElementById("customVoicePanel").classList.remove("hidden");
-      document.getElementById("btnCustomVoice").className = "py-2 rounded-xl text-xs font-bold border bg-amber-500/20 border-amber-500 text-amber-300";
-      document.getElementById("btnAiVoice").className = "py-2 rounded-xl text-xs font-bold border bg-slate-900 border-slate-700 text-slate-400";
-    }
-
-    async function toggleRecording() {
-      const btn = document.getElementById("recordToggleBtn");
-      const teleCard = document.getElementById("teleprompterCard");
-      if (mediaRecorder && mediaRecorder.state === "recording") {
-        mediaRecorder.stop();
-        clearInterval(recTimerInterval);
-        btn.textContent = "● Start Mic Recording";
-        btn.classList.replace("bg-slate-700", "bg-red-600");
-        teleCard.classList.remove("border-red-500", "ring-2", "ring-red-500/40");
-        teleCard.classList.add("border-amber-500/40");
-        return;
-      }
-
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const mimeType = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : (MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "");
-        mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-        recordedChunks = [];
-        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
-        mediaRecorder.onstop = () => {
-          stream.getTracks().forEach(t => t.stop());
-          recordedBlob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "audio/webm" });
-          document.getElementById("recordedAudioPlayer").src = URL.createObjectURL(recordedBlob);
-          document.getElementById("recordedPreviewBox").classList.remove("hidden");
-        };
-        mediaRecorder.start();
-        recSeconds = 0;
-        document.getElementById("recordTimer").textContent = "00:00";
-        recTimerInterval = setInterval(() => {
-          recSeconds++;
-          const m = String(Math.floor(recSeconds / 60)).padStart(2, "0");
-          const s = String(recSeconds % 60).padStart(2, "0");
-          document.getElementById("recordTimer").textContent = `${m}:${s}`;
-        }, 1000);
-        btn.textContent = "■ Stop Recording";
-        btn.classList.replace("bg-red-600", "bg-slate-700");
-        teleCard.classList.remove("border-amber-500/40");
-        teleCard.classList.add("border-red-500", "ring-2", "ring-red-500/40");
-      } catch (err) {
-        showToast("Mic permission denied: " + err.message, "error");
-      }
-    }
-
-    async function uploadVoiceBlob(blob, forcedExt = null) {
-      const ext = forcedExt || (blob.type.includes("mp4") ? "m4a" : (blob.type.includes("mpeg") ? "mp3" : "webm"));
-      const filePath = `${currentProject.id}.${ext}`;
-      const { error: upErr } = await sb.storage.from("voiceovers").upload(filePath, blob, {
-        upsert: true,
-        contentType: blob.type || "audio/webm"
-      });
-      if (upErr) throw upErr;
-
-      const { data: pub } = sb.storage.from("voiceovers").getPublicUrl(filePath);
-      const finalUrl = `${pub.publicUrl}?v=${Date.now()}`;
-      const { error: dbErr } = await sb.from("video_projects").update({ voiceover_audio_url: finalUrl }).eq("id", currentProject.id);
-      if (dbErr) throw dbErr;
-
-      currentProject.voiceover_audio_url = finalUrl;
-      updateVoiceUiState();
-      loadProjects(true);
-    }
-
-    async function uploadRecordedVoice() {
-      if (!recordedBlob) return;
-      const btn = document.getElementById("uploadRecBtn");
-      btn.disabled = true;
-      btn.textContent = "Uploading...";
-      try {
-        await uploadVoiceBlob(recordedBlob);
-        document.getElementById("recordedPreviewBox").classList.add("hidden");
-        showToast("🎤 Voiceover saved to project!", "success");
-      } catch (err) {
-        showToast("Upload failed: " + err.message, "error");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "⬆ Save This Recording to Project";
-      }
-    }
-
-    async function uploadVoiceFile(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const ext = file.name.split(".").pop()?.toLowerCase() || "mp3";
-      showToast("Uploading audio file...", "info");
-      try {
-        await uploadVoiceBlob(file, ext);
-        showToast("🎤 Audio file saved!", "success");
-      } catch (err) {
-        showToast("Upload failed: " + err.message, "error");
-      }
     }
 
     init();
