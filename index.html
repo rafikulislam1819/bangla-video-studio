@@ -38,7 +38,7 @@
       <div class="text-center mb-6">
         <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-2xl">🎬</div>
         <h1 class="text-xl font-bold text-white">Bangla Video Studio</h1>
-        <p class="text-xs text-slate-400 mt-1">Cinematic Full-HD Footage • AI Auto-Director • Bangla Subtitles</p>
+        <p class="text-xs text-slate-400 mt-1">Adaptive Motion Graphics • Real Footage • AI Auto-Director</p>
       </div>
       <form id="loginForm" class="space-y-4">
         <div>
@@ -119,7 +119,8 @@
             <select id="formatSelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white">
               <option value="shorts|45">Shorts (45 sec)</option>
               <option value="shorts|60">Shorts (60 sec)</option>
-              <option value="long|180">Long (3 min)</option>
+              <option value="long|120">Mini Doc (2 min)</option>
+              <option value="long|180">Documentary (3 min)</option>
             </select>
           </div>
         </div>
@@ -199,6 +200,7 @@
             <label class="block text-[11px] font-semibold text-slate-300 mb-1">Visual Layout Mode</label>
             <select id="visualLayoutSelect" onchange="onVisualSettingChanged(true)"
               class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
+              <option value="motion_doc">🎬 Motion Documentary (Auto Mixed Canvases)</option>
               <option value="cinematic">🎥 Cinematic Real Footage (Full-Screen HD)</option>
               <option value="infographic">📊 Classic Infographic Cards</option>
             </select>
@@ -232,6 +234,15 @@
               <div class="text-[10px] text-slate-400">Voice-er sathe sync kora Bangla captions</div>
             </div>
             <input id="subtitlesToggle" type="checkbox" checked onchange="onVisualSettingChanged(true)"
+              class="w-5 h-5 accent-amber-500 rounded" />
+          </label>
+
+          <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 cursor-pointer">
+            <div>
+              <div class="text-xs font-bold text-white">🔊 Cinematic Sound Effects (SFX)</div>
+              <div class="text-[10px] text-slate-400">Auto Whoosh, Bass Boom &amp; Counter Tick</div>
+            </div>
+            <input id="sfxToggle" type="checkbox" checked onchange="onVisualSettingChanged(true)"
               class="w-5 h-5 accent-amber-500 rounded" />
           </label>
 
@@ -502,12 +513,13 @@
     };
 
     const DEFAULT_VIDEO_SETTINGS = {
-      visual_layout: "cinematic",
+      visual_layout: "motion_doc",
       animation_style: "dynamic",
       transition_style: "fade",
       subtitles_enabled: true,
       subtitle_style: "karaoke_pill",
-      subtitle_size: "normal"
+      subtitle_size: "normal",
+      sfx_enabled: true
     };
 
     const VOICE_LABELS = {
@@ -516,7 +528,7 @@
       "bn-BD-PradeepNeural": "🇧🇩 Pradeep",
       "bn-BD-NabanitaNeural": "🇧🇩 Nabanita"
     };
-    const LAYOUT_LABELS = { cinematic: "🎥 Cinematic HD", infographic: "📊 Infographic" };
+    const LAYOUT_LABELS = { motion_doc: "🎬 Motion Doc", cinematic: "🎥 Cinematic HD", infographic: "📊 Infographic" };
     const ANIM_LABELS = { dynamic: "⚡ Dynamic", subtle: "🌙 Subtle", off: "⏹ Static" };
     const TRANS_LABELS = { fade: "🎞 Crossfade", slideleft: "⬅ Slide Left", wipeup: "⬆ Wipe Up", fadeblack: "🎬 Dark Dip", none: "✂ Cut" };
     const SUB_LABELS = { karaoke_pill: "🔥 Karaoke Pill", bold_outline: "✨ Bold Outline", classic_box: "📦 Classic Box" };
@@ -575,61 +587,62 @@
       ].join(" ").toLowerCase();
 
       const sceneTypes = new Set(scenes.map(s => s.type || ""));
+      const hasMotion = ["CounterBlock", "PolaroidStackBlock", "SuspenseHookBlock", "MapPinBlock", "QuoteHighlightBlock"].some(t => sceneTypes.has(t));
       const hasAny = list => list.some(k => corpus.includes(k));
 
       const awarenessKw = ["scam", "fraud", "alert", "upi", "cyber", "police", "helpline", "npci", "ভুল", "সতর্ক", "প্রতারণা", "স্ক্যাম", "ফ্রড", "টাকা ফেরত", "অভিযোগ", "হেল্পলাইন", "নিরাপত্তা"];
-      const travelKw = ["travel", "tour", "trip", "vlog", "train", "hotel", "fort", "hill", "beach", "sikkim", "darjeeling", "agra", "ভ্রমণ", "ট্যুর", "সফর", "বেড়ানো", "সিকিম", "দার্জিলিং", "কলকাতা", "ট্রেন", "হোটেল", "দুর্গ", "বাজেট ট্যুর"];
-      const docKw = ["history", "psychology", "mystery", "documentary", "experiment", "ancient", "secret", "biography", "story", "ইতিহাস", "রহস্য", "মনোবিজ্ঞান", "গল্প", "অজানা", "প্রাচীন", "সত্য ঘটনা", "গবেষণা", "ডকুমেন্টারি"];
+      const travelKw = ["travel", "tour", "trip", "vlog", "train", "hotel", "hill", "beach", "sikkim", "darjeeling", "ভ্রমণ", "ট্যুর", "সফর", "বেড়ানো", "সিকিম", "দার্জিলিং", "ট্রেন", "হোটেল", "বাজেট ট্যুর"];
+      const docKw = ["history", "heritage", "psychology", "mystery", "documentary", "experiment", "ancient", "secret", "biography", "story", "addiction", "social media", "tala tank", "bridge", "british", "fort", "kolkata", "ইতিহাস", "রহস্য", "মনোবিজ্ঞান", "গল্প", "অজানা", "প্রাচীন", "সত্য ঘটনা", "গবেষণা", "ডকুমেন্টারি", "আসক্তি", "মনোযোগ", "টালা ট্যাংক", "ঐতিহাসিক", "দুর্গ", "ব্রিটিশ", "আবিষ্কার"];
       const techFinKw = ["tech", "finance", "stock", "sip", "mutual fund", "share", "tax", "gst", "ai", "mobile", "phone", "app", "invest", "gold", "শেয়ার", "বিনিয়োগ", "ট্যাক্স", "মোবাইল", "স্মার্টফোন", "প্রযুক্তি", "ব্যাংক", "সুদ", "লোন", "ক্রেডিট", "আয়", "টাকা"];
 
       let profile = "general";
-      if (category === "awareness" || hasAny(awarenessKw)) profile = "awareness";
+      if (category === "history" || category === "psychology" || hasAny(docKw)) profile = "documentary";
+      else if (category === "awareness" || hasAny(awarenessKw)) profile = "awareness";
       else if (category === "travel" || hasAny(travelKw)) profile = "travel";
-      else if (category === "history" || category === "psychology" || hasAny(docKw)) profile = "documentary";
       else if (category === "tech" || category === "finance" || hasAny(techFinKw) || sceneTypes.has("DataChartBlock") || sceneTypes.has("ComparisonBlock")) profile = "tech_finance";
 
+      if (profile === "documentary") {
+        return {
+          profile,
+          label: "Heritage & Documentary Motion Style",
+          reason: "Vintage parchment, blueprint grid, Polaroid archive photos, deep voice ar cinema SFX auto-ready kora hoyeche.",
+          voice: { ai_voice: "bn-BD-PradeepNeural", ai_rate: "+2%", ai_pitch: "-2Hz", scene_pause_sec: 0.35, studio_mastering: true },
+          video: { visual_layout: "motion_doc", animation_style: "dynamic", transition_style: "fadeblack", subtitles_enabled: true, subtitle_style: "classic_box", subtitle_size: "normal", sfx_enabled: true }
+        };
+      }
       if (profile === "awareness") {
         return {
           profile,
-          label: "Awareness & Urgent Style",
-          reason: "Urgent topic bujhe bold voice, crisp Slide Left transition ar Karaoke Highlight captions set kora hoyeche.",
-          voice: { ai_voice: "bn-IN-BashkarNeural", ai_rate: isLong ? "+4%" : "+10%", ai_pitch: isLong ? "+0Hz" : "+2Hz", scene_pause_sec: isLong ? 0.35 : 0.25, studio_mastering: true },
-          video: { visual_layout: "cinematic", animation_style: "dynamic", transition_style: "slideleft", subtitles_enabled: true, subtitle_style: "karaoke_pill", subtitle_size: isLong ? "normal" : "large" }
+          label: "Urgent & Awareness Editorial Style",
+          reason: "Bold voice, suspense hook, HD footage, Slide Left transition, SFX ar Karaoke Highlight captions set kora hoyeche.",
+          voice: { ai_voice: "bn-IN-BashkarNeural", ai_rate: isLong ? "+4%" : "+10%", ai_pitch: isLong ? "+0Hz" : "+2Hz", scene_pause_sec: isLong ? 0.3 : 0.22, studio_mastering: true },
+          video: { visual_layout: hasMotion ? "motion_doc" : "cinematic", animation_style: "dynamic", transition_style: "slideleft", subtitles_enabled: true, subtitle_style: "karaoke_pill", subtitle_size: isLong ? "normal" : "large", sfx_enabled: true }
         };
       }
       if (profile === "travel") {
         return {
           profile,
-          label: "Travel & Visual Vlog Style",
-          reason: "Travel video-r footage bhalo dekhanor jonno Smooth Crossfade ar clean Bold Outline captions set kora hoyeche.",
-          voice: { ai_voice: "bn-IN-TanishaaNeural", ai_rate: "+4%", ai_pitch: "+0Hz", scene_pause_sec: 0.35, studio_mastering: true },
-          video: { visual_layout: "cinematic", animation_style: "dynamic", transition_style: "fade", subtitles_enabled: true, subtitle_style: "bold_outline", subtitle_size: "normal" }
-        };
-      }
-      if (profile === "documentary") {
-        return {
-          profile,
-          label: "Documentary & Storytelling Style",
-          reason: "Cinematic Full-HD real footage, multi-cut B-roll, deep documentary voice ar clean Bold Outline captions ready kora hoyeche.",
-          voice: { ai_voice: "bn-BD-PradeepNeural", ai_rate: "+2%", ai_pitch: "-2Hz", scene_pause_sec: 0.45, studio_mastering: true },
-          video: { visual_layout: "cinematic", animation_style: "dynamic", transition_style: "fadeblack", subtitles_enabled: true, subtitle_style: "bold_outline", subtitle_size: "normal" }
+          label: "Cinematic Travel & Map Style",
+          reason: "Full-HD scenic footage, map pins, Polaroid highlights, Smooth Crossfade ar clean Bold Outline captions set kora hoyeche.",
+          voice: { ai_voice: "bn-IN-TanishaaNeural", ai_rate: "+4%", ai_pitch: "+0Hz", scene_pause_sec: 0.3, studio_mastering: true },
+          video: { visual_layout: "cinematic", animation_style: "dynamic", transition_style: "fade", subtitles_enabled: true, subtitle_style: "bold_outline", subtitle_size: "normal", sfx_enabled: true }
         };
       }
       if (profile === "tech_finance") {
         return {
           profile,
-          label: "Tech & Finance Explainer Style",
-          reason: "Information-rich topic-er jonno crisp explainer voice, Wipe Up transition ar Karaoke Pill captions set kora hoyeche.",
-          voice: { ai_voice: "bn-IN-BashkarNeural", ai_rate: isLong ? "+6%" : "+10%", ai_pitch: "+0Hz", scene_pause_sec: isLong ? 0.35 : 0.25, studio_mastering: true },
-          video: { visual_layout: "cinematic", animation_style: "dynamic", transition_style: "wipeup", subtitles_enabled: true, subtitle_style: "karaoke_pill", subtitle_size: "normal" }
+          label: "Tech & Finance Blueprint Style",
+          reason: "Animated counters, blueprint comparison charts, HD B-roll, Wipe Up transition ar Karaoke Pill captions ready kora hoyeche.",
+          voice: { ai_voice: "bn-IN-BashkarNeural", ai_rate: isLong ? "+6%" : "+10%", ai_pitch: "+0Hz", scene_pause_sec: isLong ? 0.3 : 0.22, studio_mastering: true },
+          video: { visual_layout: "motion_doc", animation_style: "dynamic", transition_style: "wipeup", subtitles_enabled: true, subtitle_style: "karaoke_pill", subtitle_size: "normal", sfx_enabled: true }
         };
       }
       return {
         profile: "general",
-        label: isLong ? "Long Explainer Auto Style" : "Shorts Viral Auto Style",
-        reason: "Video length o script onujayi balanced voice pacing, Smooth Crossfade ar synced Bangla captions ready kora hoyeche.",
-        voice: { ai_voice: "bn-IN-BashkarNeural", ai_rate: isLong ? "+4%" : "+6%", ai_pitch: "+0Hz", scene_pause_sec: isLong ? 0.4 : 0.35, studio_mastering: true },
-        video: { visual_layout: "cinematic", animation_style: "dynamic", transition_style: "fade", subtitles_enabled: true, subtitle_style: isLong ? "bold_outline" : "karaoke_pill", subtitle_size: "normal" }
+        label: isLong ? "Universal Motion Doc Style" : "Adaptive Shorts Motion Style",
+        reason: "Topic onujayi HD real footage, motion graphics canvas, subtle SFX ar synced Bangla captions ready kora hoyeche.",
+        voice: { ai_voice: "bn-IN-BashkarNeural", ai_rate: isLong ? "+4%" : "+6%", ai_pitch: "+0Hz", scene_pause_sec: isLong ? 0.35 : 0.28, studio_mastering: true },
+        video: { visual_layout: "motion_doc", animation_style: "dynamic", transition_style: "fade", subtitles_enabled: true, subtitle_style: isLong ? "classic_box" : "karaoke_pill", subtitle_size: "normal", sfx_enabled: true }
       };
     }
 
@@ -992,7 +1005,8 @@
       if (!currentProject) return;
       const { voice: vs, video: vc } = ensureProjectSettings(currentProject, currentTopicMeta);
 
-      setSelectVal("visualLayoutSelect", vc.visual_layout, "cinematic");
+      setSelectVal("visualLayoutSelect", vc.visual_layout, "motion_doc");
+      const sfxEl = document.getElementById("sfxToggle"); if (sfxEl) sfxEl.checked = vc.sfx_enabled !== false;
       setSelectVal("animStyleSelect", vc.animation_style, "dynamic");
       setSelectVal("transStyleSelect", vc.transition_style, "fade");
       document.getElementById("subtitlesToggle").checked = vc.subtitles_enabled !== false;
@@ -1037,7 +1051,8 @@
       }
 
       const chips = [
-        LAYOUT_LABELS[vc.visual_layout] || "🎥 Cinematic HD",
+        LAYOUT_LABELS[vc.visual_layout] || "🎬 Motion Doc",
+        vc.sfx_enabled !== false ? "🔊 SFX ON" : "🔇 SFX OFF",
         ANIM_LABELS[vc.animation_style] || "⚡ Dynamic",
         TRANS_LABELS[vc.transition_style] || "🎞 Crossfade",
         vc.subtitles_enabled ? (SUB_LABELS[vc.subtitle_style] || "🔥 Karaoke Pill") : "💬 CC OFF",
@@ -1088,6 +1103,7 @@
       vc.animation_style = document.getElementById("animStyleSelect").value;
       vc.transition_style = document.getElementById("transStyleSelect").value;
       vc.subtitles_enabled = document.getElementById("subtitlesToggle").checked;
+      const sfxEl = document.getElementById("sfxToggle"); if (sfxEl) vc.sfx_enabled = sfxEl.checked;
       vc.subtitle_style = document.getElementById("subStyleSelect").value;
       vc.subtitle_size = document.getElementById("subSizeSelect").value;
       currentProject.scenes_json.video_settings = vc;
@@ -1597,13 +1613,59 @@
       }
     }
 
+    async function uploadScenePhoto(event, idx) {
+      const file = event.target.files?.[0];
+      if (!file || !currentProject) return;
+      const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+      showToast(`📷 Scene ${idx + 1} photo upload hochhe...`, "info");
+      try {
+        const filePath = `photos/${currentProject.id}_scene_${idx}.${ext}`;
+        let bucketUsed = "voiceovers";
+        let upRes = await sb.storage.from("scene-photos").upload(filePath, file, {
+          upsert: true,
+          contentType: file.type || "image/jpeg"
+        });
+        if (!upRes.error) {
+          bucketUsed = "scene-photos";
+        } else {
+          upRes = await sb.storage.from("voiceovers").upload(filePath, file, {
+            upsert: true,
+            contentType: file.type || "image/jpeg"
+          });
+          if (upRes.error) throw upRes.error;
+        }
+        const { data: pub } = sb.storage.from(bucketUsed).getPublicUrl(filePath);
+        const finalUrl = `${pub.publicUrl}?v=${Date.now()}`;
+        currentProject.scenes_json.scenes[idx].photo_url = finalUrl;
+
+        const { error: dbErr } = await sb
+          .from("video_projects")
+          .update({ scenes_json: currentProject.scenes_json })
+          .eq("id", currentProject.id);
+        if (dbErr) throw dbErr;
+
+        renderScenesEditor();
+        showToast(`✅ Scene ${idx + 1} custom photo saved!`, "success");
+      } catch (err) {
+        showToast("Photo upload failed: " + (err.message || err), "error");
+      }
+    }
+
+    async function clearScenePhoto(idx) {
+      if (!currentProject) return;
+      delete currentProject.scenes_json.scenes[idx].photo_url;
+      await sb.from("video_projects").update({ scenes_json: currentProject.scenes_json }).eq("id", currentProject.id);
+      renderScenesEditor();
+      showToast(`Scene ${idx + 1} photo removed`, "info");
+    }
+
     function renderScenesEditor() {
       const container = document.getElementById("scenesContainer");
       const scenes = currentProject.scenes_json?.scenes || [];
       container.innerHTML = scenes.map((sc, idx) => {
         const data = sc.data || {};
         const textFields = Object.entries(data)
-          .filter(([k, v]) => typeof v === "string")
+          .filter(([k, v]) => typeof v === "string" || typeof v === "number")
           .map(([k, v]) => `
             <div>
               <label class="block text-[11px] text-slate-400 mb-0.5 capitalize">${esc(k.replace(/_/g, " "))}</label>
@@ -1613,7 +1675,7 @@
           `).join("");
 
         let listFields = "";
-        ["points", "steps", "rows", "items"].forEach(arrKey => {
+        ["points", "steps", "rows", "items", "photos"].forEach(arrKey => {
           if (Array.isArray(data[arrKey])) {
             listFields += data[arrKey].map((item, i) => `
               <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-700/70 space-y-1.5">
@@ -1627,9 +1689,12 @@
           }
         });
 
+        const canvasVal = sc.visual_canvas || "";
+        const photoUrl = (sc.photo_url || "").trim();
+
         return `
           <div class="glass rounded-2xl p-4 space-y-3">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-extrabold text-white">Scene ${idx + 1}</span>
               <span class="text-[11px] px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 font-semibold">${esc(sc.type)}</span>
             </div>
@@ -1638,10 +1703,40 @@
               <textarea data-scene="${idx}" rows="2" oninput="syncSceneNarration(this)"
                 class="scene-narration w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">${esc(sc.narration_segment || "")}</textarea>
             </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Canvas Style</label>
+                <select data-scene="${idx}" class="scene-canvas w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200">
+                  <option value="" ${canvasVal === "" ? "selected" : ""}>✨ Auto</option>
+                  <option value="footage" ${canvasVal === "footage" ? "selected" : ""}>🎥 Real Footage</option>
+                  <option value="parchment" ${canvasVal === "parchment" ? "selected" : ""}>📜 Vintage Paper</option>
+                  <option value="blueprint" ${canvasVal === "blueprint" ? "selected" : ""}>📐 Blueprint Grid</option>
+                  <option value="suspense" ${canvasVal === "suspense" ? "selected" : ""}>🔦 Dark Suspense</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Real Photo Query (Wiki)</label>
+                <input data-scene="${idx}" value="${esc(sc.wiki_query || "")}" placeholder="e.g. Tala Tank Kolkata"
+                  class="scene-wiki w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200" />
+              </div>
+            </div>
             <div>
-              <label class="block text-[11px] text-slate-400 mb-1">Pexels Video Search Query (English)</label>
+              <label class="block text-[11px] text-slate-400 mb-1">Stock Video Query (English)</label>
               <input data-scene="${idx}" value="${esc(sc.stock_query || "")}"
                 class="scene-stock w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200" />
+            </div>
+            <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-900/70 border border-slate-800">
+              <div class="flex items-center gap-2 min-w-0">
+                ${photoUrl ? `<img src="${esc(photoUrl)}" class="w-10 h-10 rounded-lg object-cover border border-slate-700 shrink-0" />` : `<span class="text-base">📷</span>`}
+                <span class="text-[11px] text-slate-300 truncate">${photoUrl ? "Custom real photo attached" : "Optional: Nijer asol photo upload"}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <label class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 cursor-pointer">
+                  ${photoUrl ? "Change" : "Upload"}
+                  <input type="file" accept="image/*" class="hidden" onchange="uploadScenePhoto(event, ${idx})" />
+                </label>
+                ${photoUrl ? `<button type="button" onclick="clearScenePhoto(${idx})" class="px-2 py-1.5 rounded-lg bg-red-500/15 text-red-300 text-[11px] font-bold">✕</button>` : ""}
+              </div>
             </div>
             <div class="space-y-2 pt-1 border-t border-slate-700/50">
               ${textFields}
@@ -1662,8 +1757,19 @@
       document.querySelectorAll(".scene-stock").forEach(el => {
         scenes[el.dataset.scene].stock_query = el.value.trim();
       });
+      document.querySelectorAll(".scene-wiki").forEach(el => {
+        const v = el.value.trim();
+        if (v) scenes[el.dataset.scene].wiki_query = v;
+        else delete scenes[el.dataset.scene].wiki_query;
+      });
+      document.querySelectorAll(".scene-canvas").forEach(el => {
+        const v = el.value.trim();
+        if (v) scenes[el.dataset.scene].visual_canvas = v;
+        else delete scenes[el.dataset.scene].visual_canvas;
+      });
       document.querySelectorAll(".scene-data-input").forEach(el => {
-        scenes[el.dataset.scene].data[el.dataset.field] = el.value;
+        const orig = scenes[el.dataset.scene].data[el.dataset.field];
+        scenes[el.dataset.scene].data[el.dataset.field] = typeof orig === "number" ? Number(el.value) : el.value;
       });
       document.querySelectorAll(".scene-arr-input").forEach(el => {
         const s = scenes[el.dataset.scene];
