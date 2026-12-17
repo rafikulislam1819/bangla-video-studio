@@ -604,7 +604,8 @@
 
       const estDur = targetDur || scenes.reduce((acc, s) => acc + Number(s.duration_sec || 4.5), 0);
       const isLong = fmt === "long" || estDur >= 95;
-      const isCrisp30 = (targetDur > 0 && targetDur <= 36) || scenes.some(s => s.type === "StepChainBlock");
+      const stepChainCount = scenes.filter(s => s.type === "StepChainBlock").length;
+      const isCrisp30 = (targetDur > 0 && targetDur <= 36) || (scenes.length > 0 && stepChainCount >= Math.max(3, Math.ceil(scenes.length * 0.55)));
 
       if (isCrisp30) {
         return {
