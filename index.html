@@ -38,7 +38,7 @@
       <div class="text-center mb-6">
         <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-2xl">🎬</div>
         <h1 class="text-xl font-bold text-white">Bangla Video Studio</h1>
-        <p class="text-xs text-slate-400 mt-1">Natural Gemini Voice • 30s Minimal Explainer • Motion Doc</p>
+        <p class="text-xs text-slate-400 mt-1">7 Adaptive Studio Styles • Gemini Voice • Pro SFX & Motion</p>
       </div>
       <form id="loginForm" class="space-y-4">
         <div>
@@ -201,6 +201,9 @@
             <label class="block text-[11px] font-semibold text-slate-300 mb-1">Visual Layout Mode</label>
             <select id="visualLayoutSelect" onchange="onVisualSettingChanged(true)"
               class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
+              <option value="dark_topo_doc">🗺️ Dark Topo Documentary (Map + Era Scrubber)</option>
+              <option value="story_explainer">✨ Visual Story Explainer (Split + Scale + Word Box)</option>
+              <option value="rapid_ranking">🌍 Global Ranking / Extremes (Photo Cards + Beat)</option>
               <option value="minimal_explainer">⚡ Minimalist Explainer (30s Studio Spotlight)</option>
               <option value="motion_doc">🎬 Motion Documentary (Auto Mixed Canvases)</option>
               <option value="cinematic">🎥 Cinematic Real Footage (Full-Screen HD)</option>
@@ -253,6 +256,8 @@
               <label class="block text-[11px] font-semibold text-slate-300 mb-1">Subtitle Style</label>
               <select id="subStyleSelect" onchange="onVisualSettingChanged(true)"
                 class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
+                <option value="word_highlight_box">🟨 Active Word Highlight Box (Pro Studio)</option>
+                <option value="minimal_clean">✨ Minimal Clean (No Box, Gold Focus)</option>
                 <option value="karaoke_pill">🔥 Karaoke Highlight Pill</option>
                 <option value="bold_outline">✨ Bold Outline (No Box)</option>
                 <option value="classic_box">📦 Classic Dark Box</option>
@@ -544,7 +549,7 @@
       animation_style: "dynamic",
       transition_style: "fade",
       subtitles_enabled: true,
-      subtitle_style: "karaoke_pill",
+      subtitle_style: "word_highlight_box",
       subtitle_size: "normal",
       sfx_enabled: true
     };
@@ -555,11 +560,11 @@
       "bn-BD-PradeepNeural": "🇧🇩 Pradeep",
       "bn-BD-NabanitaNeural": "🇧🇩 Nabanita"
     };
-    const LAYOUT_LABELS = { minimal_explainer: "⚡ 30s Minimal", motion_doc: "🎬 Motion Doc", cinematic: "🎥 Cinematic HD", infographic: "📊 Infographic" };
+    const LAYOUT_LABELS = { dark_topo_doc: "🗺️ Dark Topo Doc", story_explainer: "✨ Story Explainer", rapid_ranking: "🌍 Global Ranking", minimal_explainer: "⚡ 30s Minimal", motion_doc: "🎬 Motion Doc", cinematic: "🎥 Cinematic HD", infographic: "📊 Infographic" };
     const GEMINI_VOICE_LABELS = { Orus: "✨ Gemini Orus", Charon: "✨ Gemini Charon", Fenrir: "✨ Gemini Fenrir", Aoede: "✨ Gemini Aoede", Kore: "✨ Gemini Kore", Puck: "✨ Gemini Puck" };
     const ANIM_LABELS = { dynamic: "⚡ Dynamic", subtle: "🌙 Subtle", off: "⏹ Static" };
     const TRANS_LABELS = { fade: "🎞 Crossfade", slideleft: "⬅ Slide Left", wipeup: "⬆ Wipe Up", fadeblack: "🎬 Dark Dip", none: "✂ Cut" };
-    const SUB_LABELS = { karaoke_pill: "🔥 Karaoke Pill", bold_outline: "✨ Bold Outline", classic_box: "📦 Classic Box" };
+    const SUB_LABELS = { word_highlight_box: "🟨 Word Box", minimal_clean: "✨ Minimal", karaoke_pill: "🔥 Karaoke Pill", bold_outline: "✨ Bold Outline", classic_box: "📦 Classic Box" };
 
     function showToast(msg, type = "info") {
       const t = document.getElementById("toast");
@@ -612,14 +617,14 @@
           profile: "minimal_explainer",
           label: "30s Minimalist Studio Explainer",
           reason: "Warm spotlight canvas, step-by-step arrow progression, natural Gemini voice ar bottom progress dots ready kora hoyeche.",
-          voice: { ai_engine: "gemini_tts", gemini_voice: "Orus", ai_voice: "bn-IN-BashkarNeural", ai_rate: "+2%", ai_pitch: "+0Hz", scene_pause_sec: 0.28, studio_mastering: true },
-          video: { visual_layout: "minimal_explainer", animation_style: "dynamic", transition_style: "fade", subtitles_enabled: true, subtitle_style: "bold_outline", subtitle_size: "normal", sfx_enabled: true }
+          voice: { ai_engine: "gemini_tts", gemini_voice: "Orus", ai_voice: "bn-IN-BashkarNeural", ai_rate: "+2%", ai_pitch: "+0Hz", scene_pause_sec: 0.26, studio_mastering: true },
+          video: { visual_layout: "minimal_explainer", animation_style: "dynamic", transition_style: "fade", subtitles_enabled: true, subtitle_style: "minimal_clean", subtitle_size: "normal", sfx_enabled: true }
         };
       }
 
+      const topicTitleLow = `${topicMeta?.topic || ""} ${proj.yt_title || ""}`.toLowerCase();
       const corpus = [
-        topicMeta?.topic || "",
-        proj.yt_title || "",
+        topicTitleLow,
         proj.voiceover_script || "",
         niche,
         category,
@@ -627,62 +632,84 @@
       ].join(" ").toLowerCase();
 
       const sceneTypes = new Set(scenes.map(s => s.type || ""));
-      const hasMotion = ["CounterBlock", "PolaroidStackBlock", "SuspenseHookBlock", "MapPinBlock", "QuoteHighlightBlock"].some(t => sceneTypes.has(t));
-      const hasAny = list => list.some(k => corpus.includes(k));
+      const hasMotion = ["CounterBlock", "PolaroidStackBlock", "SuspenseHookBlock", "MapPinBlock", "QuoteHighlightBlock", "HorizontalTimelineBlock", "FlowChainBlock", "SplitCompareBlock", "ScaleCompareBlock", "PhotoBadgeCardBlock"].some(t => sceneTypes.has(t));
+      const hasAny = (list, txt = corpus) => list.some(k => txt.includes(k));
 
+      const rankingKw = ["পৃথিবীর সবচেয়ে", "পৃথিবীর সবচেয়ে", "বিশ্বের সবচেয়ে", "বিশ্বের সবচেয়ে", "ভারতের সবচেয়ে", "ভারতের সবচেয়ে", "সেরা ৫", "সেরা ১০", "শীর্ষ", "তালিকা", "top 5", "top 10", "ranking", "world's most", "richest", "poorest", "safest", "polluted"];
+      const storyKw = ["দ্বীপ", "সময়", "সময়", "সীমান্ত", "অদ্ভুত", "বিস্ময়", "বিস্ময়", "প্যারাডক্স", "ভূগোল", "বিজ্ঞান", "মহাকাশ", "সমুদ্র", "মনোবিজ্ঞান", "মস্তিষ্ক", "আসক্তি", "geography", "paradox", "island", "border", "time zone", "science", "psychology", "wonder"];
       const awarenessKw = ["scam", "fraud", "alert", "upi", "cyber", "police", "helpline", "npci", "ভুল", "সতর্ক", "প্রতারণা", "স্ক্যাম", "ফ্রড", "টাকা ফেরত", "অভিযোগ", "হেল্পলাইন", "নিরাপত্তা"];
       const travelKw = ["travel", "tour", "trip", "vlog", "train", "hotel", "hill", "beach", "sikkim", "darjeeling", "ভ্রমণ", "ট্যুর", "সফর", "বেড়ানো", "সিকিম", "দার্জিলিং", "ট্রেন", "হোটেল", "বাজেট ট্যুর"];
-      const docKw = ["history", "heritage", "psychology", "mystery", "documentary", "experiment", "ancient", "secret", "biography", "story", "addiction", "social media", "tala tank", "bridge", "british", "fort", "kolkata", "ইতিহাস", "রহস্য", "মনোবিজ্ঞান", "গল্প", "অজানা", "প্রাচীন", "সত্য ঘটনা", "গবেষণা", "ডকুমেন্টারি", "আসক্তি", "মনোযোগ", "টালা ট্যাংক", "ঐতিহাসিক", "দুর্গ", "ব্রিটিশ", "আবিষ্কার"];
+      const docKw = ["history", "heritage", "mystery", "documentary", "ancient", "secret", "origin", "civilization", "empire", "dynasty", "tala tank", "bridge", "british", "fort", "kolkata", "bengal", "mughal", "ইতিহাস", "রহস্য", "জন্মকথা", "উৎপত্তি", "সভ্যতা", "সাম্রাজ্য", "বংশ", "অজানা", "প্রাচীন", "সত্য ঘটনা", "ডকুমেন্টারি", "টালা ট্যাংক", "ঐতিহাসিক", "দুর্গ", "বাঙালি", "মুঘল"];
       const techFinKw = ["tech", "finance", "stock", "sip", "mutual fund", "share", "tax", "gst", "ai", "mobile", "phone", "app", "invest", "gold", "শেয়ার", "বিনিয়োগ", "ট্যাক্স", "মোবাইল", "স্মার্টফোন", "প্রযুক্তি", "ব্যাংক", "সুদ", "লোন", "ক্রেডিট", "আয়", "টাকা"];
 
       let profile = "general";
-      if (category === "history" || category === "psychology" || hasAny(docKw)) profile = "documentary";
+      if (hasAny(rankingKw, topicTitleLow) || sceneTypes.has("PhotoBadgeCardBlock")) profile = "rapid_ranking";
+      else if (category === "history" || sceneTypes.has("HorizontalTimelineBlock") || sceneTypes.has("FlowChainBlock") || hasAny(docKw)) profile = "dark_topo_doc";
+      else if (category === "psychology" || sceneTypes.has("SplitCompareBlock") || sceneTypes.has("ScaleCompareBlock") || hasAny(storyKw)) profile = "story_explainer";
       else if (category === "awareness" || hasAny(awarenessKw)) profile = "awareness";
       else if (category === "travel" || hasAny(travelKw)) profile = "travel";
       else if (category === "tech" || category === "finance" || hasAny(techFinKw) || sceneTypes.has("DataChartBlock") || sceneTypes.has("ComparisonBlock")) profile = "tech_finance";
 
-      if (profile === "documentary") {
+      if (profile === "rapid_ranking") {
         return {
           profile,
-          label: "Heritage & Documentary Motion Style",
-          reason: "Natural deep Gemini voice, vintage parchment, blueprint grid, Polaroid photos ar cinema SFX auto-ready kora hoyeche.",
-          voice: { ai_engine: "gemini_tts", gemini_voice: "Charon", ai_voice: "bn-BD-PradeepNeural", ai_rate: "+0%", ai_pitch: "+0Hz", scene_pause_sec: 0.36, studio_mastering: true },
-          video: { visual_layout: "motion_doc", animation_style: "dynamic", transition_style: "fadeblack", subtitles_enabled: true, subtitle_style: "classic_box", subtitle_size: "normal", sfx_enabled: true }
+          label: "Global Ranking & Extremes Style",
+          reason: "Dark world-grid canvas, floating photo badge cards, B-roll break, benchmark charts, energetic Puck voice ar rhythmic beat set kora hoyeche.",
+          voice: { ai_engine: "gemini_tts", gemini_voice: "Puck", ai_voice: "bn-IN-BashkarNeural", ai_rate: "+4%", ai_pitch: "+0Hz", scene_pause_sec: 0.24, studio_mastering: true },
+          video: { visual_layout: "rapid_ranking", animation_style: "dynamic", transition_style: "slideleft", subtitles_enabled: true, subtitle_style: "word_highlight_box", subtitle_size: "normal", sfx_enabled: true }
+        };
+      }
+      if (profile === "dark_topo_doc") {
+        return {
+          profile,
+          label: "Dark Topographic Heritage Documentary",
+          reason: "Matte dark map canvas, top golden era scrubber, flow diagrams, deep Charon voice, piano-synth bed ar subtle SFX set kora hoyeche.",
+          voice: { ai_engine: "gemini_tts", gemini_voice: "Charon", ai_voice: "bn-BD-PradeepNeural", ai_rate: "+0%", ai_pitch: "+0Hz", scene_pause_sec: 0.34, studio_mastering: true },
+          video: { visual_layout: "dark_topo_doc", animation_style: "dynamic", transition_style: "fadeblack", subtitles_enabled: true, subtitle_style: isLong ? "minimal_clean" : "word_highlight_box", subtitle_size: "normal", sfx_enabled: true }
+        };
+      }
+      if (profile === "story_explainer") {
+        return {
+          profile,
+          label: "Visual Storytelling Explainer",
+          reason: "Active golden word-box subtitles, warm vs cool split-screen contrasts, relatable local scale bars, source credits ar storytelling SFX set kora hoyeche.",
+          voice: { ai_engine: "gemini_tts", gemini_voice: "Aoede", ai_voice: "bn-IN-TanishaaNeural", ai_rate: "+2%", ai_pitch: "+0Hz", scene_pause_sec: 0.30, studio_mastering: true },
+          video: { visual_layout: "story_explainer", animation_style: "dynamic", transition_style: "fade", subtitles_enabled: true, subtitle_style: "word_highlight_box", subtitle_size: "normal", sfx_enabled: true }
         };
       }
       if (profile === "awareness") {
         return {
           profile,
           label: "Urgent & Awareness Editorial Style",
-          reason: "Bold natural Gemini voice, suspense hook, HD footage, Slide Left transition, SFX ar Karaoke captions set kora hoyeche.",
+          reason: "Bold Fenrir voice, suspense hook, HD footage, Slide Left transition, SFX ar Active Word-Box captions set kora hoyeche.",
           voice: { ai_engine: "gemini_tts", gemini_voice: "Fenrir", ai_voice: "bn-IN-BashkarNeural", ai_rate: "+4%", ai_pitch: "+0Hz", scene_pause_sec: 0.26, studio_mastering: true },
-          video: { visual_layout: hasMotion ? "motion_doc" : "cinematic", animation_style: "dynamic", transition_style: "slideleft", subtitles_enabled: true, subtitle_style: "karaoke_pill", subtitle_size: isLong ? "normal" : "large", sfx_enabled: true }
+          video: { visual_layout: hasMotion ? "motion_doc" : "cinematic", animation_style: "dynamic", transition_style: "slideleft", subtitles_enabled: true, subtitle_style: "word_highlight_box", subtitle_size: isLong ? "normal" : "large", sfx_enabled: true }
         };
       }
       if (profile === "travel") {
         return {
           profile,
           label: "Cinematic Travel & Map Style",
-          reason: "Warm natural Gemini storyteller voice, Full-HD scenic footage, map pins ar clean Bold Outline captions set kora hoyeche.",
-          voice: { ai_engine: "gemini_tts", gemini_voice: "Aoede", ai_voice: "bn-IN-TanishaaNeural", ai_rate: "+2%", ai_pitch: "+0Hz", scene_pause_sec: 0.32, studio_mastering: true },
-          video: { visual_layout: "cinematic", animation_style: "dynamic", transition_style: "fade", subtitles_enabled: true, subtitle_style: "bold_outline", subtitle_size: "normal", sfx_enabled: true }
+          reason: "Warm Aoede storyteller voice, Full-HD scenic footage, live journey slider map ar Active Word-Box captions set kora hoyeche.",
+          voice: { ai_engine: "gemini_tts", gemini_voice: "Aoede", ai_voice: "bn-IN-TanishaaNeural", ai_rate: "+2%", ai_pitch: "+0Hz", scene_pause_sec: 0.30, studio_mastering: true },
+          video: { visual_layout: "cinematic", animation_style: "dynamic", transition_style: "fade", subtitles_enabled: true, subtitle_style: "word_highlight_box", subtitle_size: "normal", sfx_enabled: true }
         };
       }
       if (profile === "tech_finance") {
         return {
           profile,
           label: "Tech & Finance Blueprint Style",
-          reason: "Crisp natural Gemini voice, animated counters, blueprint comparison charts, Wipe Up transition ar Karaoke captions ready kora hoyeche.",
+          reason: "Crisp Orus voice, animated counters, blueprint benchmark charts, pulsing tech beat ar Active Word-Box captions ready kora hoyeche.",
           voice: { ai_engine: "gemini_tts", gemini_voice: "Orus", ai_voice: "bn-IN-BashkarNeural", ai_rate: "+4%", ai_pitch: "+0Hz", scene_pause_sec: 0.28, studio_mastering: true },
-          video: { visual_layout: "motion_doc", animation_style: "dynamic", transition_style: "wipeup", subtitles_enabled: true, subtitle_style: "karaoke_pill", subtitle_size: "normal", sfx_enabled: true }
+          video: { visual_layout: "motion_doc", animation_style: "dynamic", transition_style: "wipeup", subtitles_enabled: true, subtitle_style: "word_highlight_box", subtitle_size: "normal", sfx_enabled: true }
         };
       }
       return {
         profile: "general",
-        label: isLong ? "Universal Motion Doc Style" : "Adaptive Shorts Motion Style",
-        reason: "Natural Gemini AI voice, adaptive HD real footage + motion graphics canvas, subtle SFX ar synced Bangla captions ready kora hoyeche.",
-        voice: { ai_engine: "gemini_tts", gemini_voice: "Orus", ai_voice: "bn-IN-BashkarNeural", ai_rate: "+2%", ai_pitch: "+0Hz", scene_pause_sec: 0.32, studio_mastering: true },
-        video: { visual_layout: "motion_doc", animation_style: "dynamic", transition_style: "fade", subtitles_enabled: true, subtitle_style: isLong ? "classic_box" : "karaoke_pill", subtitle_size: "normal", sfx_enabled: true }
+        label: isLong ? "Universal Motion Doc Style" : "Adaptive Shorts Studio Style",
+        reason: "Natural Gemini AI voice, adaptive dark-topo/footage canvases, auto-ducked BGM, pro SFX ar Active Word-Box captions ready kora hoyeche.",
+        voice: { ai_engine: "gemini_tts", gemini_voice: "Orus", ai_voice: "bn-IN-BashkarNeural", ai_rate: "+2%", ai_pitch: "+0Hz", scene_pause_sec: 0.30, studio_mastering: true },
+        video: { visual_layout: "motion_doc", animation_style: "dynamic", transition_style: "fade", subtitles_enabled: true, subtitle_style: "word_highlight_box", subtitle_size: "normal", sfx_enabled: true }
       };
     }
 
@@ -932,7 +959,19 @@
           body: { topic_id: topicRow.id }
         });
 
-        if (fnErr) throw fnErr;
+        if (fnErr) {
+          let detail = fnErr.message || String(fnErr);
+          try {
+            if (fnErr.context && typeof fnErr.context.json === "function") {
+              const errJson = await fnErr.context.json();
+              if (errJson?.error) detail = errJson.error;
+            } else if (fnErr.context && typeof fnErr.context.text === "function") {
+              const errTxt = await fnErr.context.text();
+              if (errTxt) detail = errTxt.slice(0, 220);
+            }
+          } catch (_) {}
+          throw new Error(detail);
+        }
         if (!fnData?.success) throw new Error(fnData?.error || "Script generation failed");
 
         // Immediately run AI Auto-Director & save best settings to Supabase so it is 100% ready
@@ -1755,6 +1794,7 @@
                 <select data-scene="${idx}" class="scene-canvas w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-200">
                   <option value="" ${canvasVal === "" ? "selected" : ""}>✨ Auto</option>
                   <option value="footage" ${canvasVal === "footage" ? "selected" : ""}>🎥 Real Footage</option>
+                  <option value="dark_topo" ${canvasVal === "dark_topo" ? "selected" : ""}>🗺️ Dark Topo Map</option>
                   <option value="parchment" ${canvasVal === "parchment" ? "selected" : ""}>📜 Vintage Paper</option>
                   <option value="blueprint" ${canvasVal === "blueprint" ? "selected" : ""}>📐 Blueprint Grid</option>
                   <option value="suspense" ${canvasVal === "suspense" ? "selected" : ""}>🔦 Dark Suspense</option>
