@@ -38,7 +38,7 @@
       <div class="text-center mb-6">
         <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-2xl">🎬</div>
         <h1 class="text-xl font-bold text-white">Bangla Video Studio</h1>
-        <p class="text-xs text-slate-400 mt-1">7 Adaptive Studio Styles • Gemini Voice • Pro SFX & Motion</p>
+        <p class="text-xs text-slate-400 mt-1">Whisper Word Sync • 10s Preview • 7 Adaptive Styles</p>
       </div>
       <form id="loginForm" class="space-y-4">
         <div>
@@ -156,14 +156,19 @@
 
       <!-- Video Preview & Download -->
       <div id="videoPreviewCard" class="hidden glass rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-emerald-400">✅ Rendered Video Ready</h3>
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h3 id="videoReadyTitle" class="text-sm font-bold text-emerald-400">✅ Rendered Video Ready</h3>
           <a id="downloadVideoLink" href="#" target="_blank" download
             class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-extrabold">⬇ Download MP4</a>
         </div>
+        <div id="renderMetaBadges" class="hidden flex flex-wrap items-center gap-1.5 text-[11px]"></div>
         <div class="flex justify-center bg-black rounded-xl overflow-hidden">
           <video id="videoPlayer" controls playsinline class="max-h-[460px] w-auto"></video>
         </div>
+        <button id="upgradeFullRenderBtn" onclick="triggerRender('full')"
+          class="hidden w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold shadow-lg">
+          🚀 Preview Bhalo Hoyeche — Ebar Full Video Render Korun
+        </button>
       </div>
 
       <!-- AI AUTO-DIRECTOR SMART CARD (READY OUT OF THE BOX) -->
@@ -470,14 +475,18 @@
 
     <!-- STICKY STUDIO ACTION BAR -->
     <div id="studioActionBar" class="hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0B1120]/95 backdrop-blur border-t border-slate-800 p-3">
-      <div class="max-w-lg mx-auto grid grid-cols-2 gap-2.5">
+      <div class="max-w-lg mx-auto grid grid-cols-3 gap-2">
         <button id="saveEditsBtn" onclick="saveProjectEdits()"
           class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700">
-          💾 Save Edits
+          💾 Save
         </button>
-        <button id="renderTriggerBtn" onclick="triggerRender()"
+        <button id="previewTriggerBtn" onclick="triggerRender('preview_10s')"
+          class="py-3 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 text-xs font-extrabold border border-cyan-400/50 shadow">
+          ⚡ 10s Preview
+        </button>
+        <button id="renderTriggerBtn" onclick="triggerRender('full')"
           class="py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold shadow-lg">
-          🚀 1-Click Render Video
+          🚀 Full Render
         </button>
       </div>
     </div>
@@ -813,6 +822,10 @@
             currentProject.status = fresh.status;
             currentProject.error_log = fresh.error_log;
             currentProject.rendered_video_url = fresh.rendered_video_url;
+            if (fresh.scenes_json?.last_render_meta) {
+              currentProject.scenes_json = currentProject.scenes_json || {};
+              currentProject.scenes_json.last_render_meta = fresh.scenes_json.last_render_meta;
+            }
             renderStudioHeaderAndVideo();
             if (fresh.status === "rendered") showToast("🎉 Video render complete!", "success");
             if (fresh.status === "failed") showToast("Render failed. Error log dekhun.", "error");
@@ -1064,6 +1077,28 @@
         const freshUrl = currentProject.rendered_video_url.split("?")[0] + "?v=" + Date.now();
         document.getElementById("videoPlayer").src = freshUrl;
         document.getElementById("downloadVideoLink").href = freshUrl;
+        const meta = currentProject.scenes_json?.last_render_meta || null;
+        const isPrev = meta?.mode === "preview_10s" || currentProject.rendered_video_url.includes("preview_");
+        const titleEl = document.getElementById("videoReadyTitle");
+        if (titleEl) {
+          titleEl.textContent = isPrev ? "⚡ 10-Second Quick Preview Ready" : "✅ Full Rendered Video Ready";
+          titleEl.className = isPrev ? "text-sm font-bold text-cyan-300" : "text-sm font-bold text-emerald-400";
+        }
+        const badgesEl = document.getElementById("renderMetaBadges");
+        if (badgesEl) {
+          if (meta) {
+            const pills = [];
+            if (meta.duration_sec) pills.push(`<span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-200 font-semibold">⏱ ${esc(meta.duration_sec)}s (${esc(meta.scenes_rendered || "?")}/${esc(meta.total_scenes || "?")} scenes)</span>`);
+            if (meta.whisper_synced) pills.push(`<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold">🎯 Whisper Word-Synced</span>`);
+            else pills.push(`<span class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 font-semibold">🎵 AI + WAV Synced</span>`);
+            badgesEl.innerHTML = pills.join("");
+            badgesEl.classList.remove("hidden");
+          } else {
+            badgesEl.classList.add("hidden");
+          }
+        }
+        const upgBtn = document.getElementById("upgradeFullRenderBtn");
+        if (upgBtn) upgBtn.classList.toggle("hidden", !isPrev);
         vCard.classList.remove("hidden");
       } else {
         vCard.classList.add("hidden");
@@ -1089,7 +1124,7 @@
       setSelectVal("animStyleSelect", vc.animation_style, "dynamic");
       setSelectVal("transStyleSelect", vc.transition_style, "fade");
       document.getElementById("subtitlesToggle").checked = vc.subtitles_enabled !== false;
-      setSelectVal("subStyleSelect", vc.subtitle_style, "karaoke_pill");
+      setSelectVal("subStyleSelect", vc.subtitle_style, "word_highlight_box");
       setSelectVal("subSizeSelect", vc.subtitle_size, "normal");
 
       setSelectVal("aiEngineSelect", vs.ai_engine, "gemini_tts");
@@ -1892,8 +1927,9 @@
       return true;
     }
 
-    async function triggerRender() {
+    async function triggerRender(mode = "full") {
       if (!currentProject) return;
+      const isPrev = (mode === "preview_10s");
       const unconfirmedCount = Object.keys(sceneDrafts).length;
       if (unconfirmedCount > 0) {
         showToast("Age draft recording-gulo Confirm ba Re-record korun!", "error");
@@ -1902,12 +1938,18 @@
       stopPlayAll();
       stopActiveRecording(true);
 
+      currentProject.scenes_json = currentProject.scenes_json || {};
+      currentProject.scenes_json.render_mode = isPrev ? "preview_10s" : "full";
+
       const saved = await saveProjectEdits(true);
       if (!saved) return;
 
-      const btn = document.getElementById("renderTriggerBtn");
-      btn.disabled = true;
-      btn.textContent = "⏳ Triggering...";
+      const btnFull = document.getElementById("renderTriggerBtn");
+      const btnPrev = document.getElementById("previewTriggerBtn");
+      if (btnFull) btnFull.disabled = true;
+      if (btnPrev) btnPrev.disabled = true;
+      if (isPrev && btnPrev) btnPrev.textContent = "⏳ Starting...";
+      else if (btnFull) btnFull.textContent = "⏳ Triggering...";
 
       try {
         const { data, error } = await sb.functions.invoke("trigger-render", {
@@ -1919,13 +1961,18 @@
         currentProject.status = "rendering";
         currentProject.error_log = null;
         renderStudioHeaderAndVideo();
-        showToast("🚀 Render shuru hoyeche! ~1 min wait korun.", "success");
+        showToast(
+          isPrev
+            ? "⚡ 10-Second Quick Preview shuru hoyeche! ~40 sec wait korun."
+            : "🚀 Full Video Render shuru hoyeche! Whisper word-sync shoho ready hobe.",
+          "success"
+        );
         loadProjects(true);
       } catch (err) {
         showToast("Trigger error: " + (err.message || err), "error");
       } finally {
-        btn.disabled = false;
-        btn.textContent = "🚀 1-Click Render Video";
+        if (btnFull) { btnFull.disabled = false; btnFull.textContent = "🚀 Full Render"; }
+        if (btnPrev) { btnPrev.disabled = false; btnPrev.textContent = "⚡ 10s Preview"; }
       }
     }
 
