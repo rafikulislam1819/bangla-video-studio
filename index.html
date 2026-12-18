@@ -38,7 +38,7 @@
       <div class="text-center mb-6">
         <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-2xl">🎬</div>
         <h1 class="text-xl font-bold text-white">Bangla Video Studio</h1>
-        <p class="text-xs text-slate-400 mt-1">Whisper Word Sync • 10s Preview • 7 Adaptive Styles</p>
+        <p class="text-xs text-slate-400 mt-1">Remotion 3D Glass • Whisper Sync • 10s Preview</p>
       </div>
       <form id="loginForm" class="space-y-4">
         <div>
@@ -202,6 +202,14 @@
 
         <!-- COLLAPSIBLE MANUAL CUSTOMIZE PANEL -->
         <div id="manualVisualPanel" class="hidden space-y-3 pt-3 border-t border-slate-700/60">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Render Engine</label>
+            <select id="renderEngineSelect" onchange="onVisualSettingChanged(true)"
+              class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-purple-500/40 text-xs font-semibold text-white">
+              <option value="remotion">✨ Remotion 3D Glass (Premium Studio + Auto Fallback)</option>
+              <option value="pycairo">⚡ PyCairo Classic (Fast Lightweight Engine)</option>
+            </select>
+          </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-300 mb-1">Visual Layout Mode</label>
             <select id="visualLayoutSelect" onchange="onVisualSettingChanged(true)"
@@ -554,6 +562,7 @@
     };
 
     const DEFAULT_VIDEO_SETTINGS = {
+      render_engine: "remotion",
       visual_layout: "motion_doc",
       animation_style: "dynamic",
       transition_style: "fade",
@@ -1088,6 +1097,8 @@
         if (badgesEl) {
           if (meta) {
             const pills = [];
+            if (meta.render_engine === "remotion") pills.push(`<span class="px-2 py-0.5 rounded-full bg-purple-500/20 border border-purple-400/40 text-purple-200 font-bold">✨ Remotion 3D</span>`);
+            else if (meta.render_engine === "pycairo") pills.push(`<span class="px-2 py-0.5 rounded-full bg-slate-700/60 border border-slate-500/40 text-slate-200 font-semibold">⚡ PyCairo${meta.remotion_fallback_reason ? " (Fallback)" : ""}</span>`);
             if (meta.duration_sec) pills.push(`<span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-200 font-semibold">⏱ ${esc(meta.duration_sec)}s (${esc(meta.scenes_rendered || "?")}/${esc(meta.total_scenes || "?")} scenes)</span>`);
             if (meta.whisper_synced) pills.push(`<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold">🎯 Whisper Word-Synced</span>`);
             else pills.push(`<span class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 font-semibold">🎵 AI + WAV Synced</span>`);
@@ -1119,6 +1130,7 @@
       if (!currentProject) return;
       const { voice: vs, video: vc } = ensureProjectSettings(currentProject, currentTopicMeta);
 
+      setSelectVal("renderEngineSelect", vc.render_engine, "remotion");
       setSelectVal("visualLayoutSelect", vc.visual_layout, "motion_doc");
       const sfxEl = document.getElementById("sfxToggle"); if (sfxEl) sfxEl.checked = vc.sfx_enabled !== false;
       setSelectVal("animStyleSelect", vc.animation_style, "dynamic");
@@ -1215,6 +1227,7 @@
     function onVisualSettingChanged(isUserChange = false) {
       if (!currentProject) return;
       const vc = currentProject.scenes_json.video_settings || { ...DEFAULT_VIDEO_SETTINGS };
+      const reEl = document.getElementById("renderEngineSelect"); if (reEl) vc.render_engine = reEl.value;
       vc.visual_layout = document.getElementById("visualLayoutSelect").value;
       vc.animation_style = document.getElementById("animStyleSelect").value;
       vc.transition_style = document.getElementById("transStyleSelect").value;
@@ -1964,7 +1977,7 @@
         showToast(
           isPrev
             ? "⚡ 10-Second Quick Preview shuru hoyeche! ~40 sec wait korun."
-            : "🚀 Full Video Render shuru hoyeche! Whisper word-sync shoho ready hobe.",
+            : `🚀 Full Video Render (${(currentProject.scenes_json.video_settings?.render_engine || "remotion") === "remotion" ? "Remotion 3D" : "PyCairo"}) shuru hoyeche!`,
           "success"
         );
         loadProjects(true);
