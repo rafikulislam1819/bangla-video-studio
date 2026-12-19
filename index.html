@@ -38,7 +38,7 @@
       <div class="text-center mb-6">
         <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-2xl">🎬</div>
         <h1 class="text-xl font-bold text-white">Bangla Video Studio</h1>
-        <p class="text-xs text-slate-400 mt-1">Remotion 3D Glass • Whisper Sync • 10s Preview</p>
+        <p class="text-xs text-slate-400 mt-1">AI Topic-Synced SVG • Remotion 3D • Whisper Sync</p>
       </div>
       <form id="loginForm" class="space-y-4">
         <div>
@@ -214,6 +214,7 @@
             <label class="block text-[11px] font-semibold text-slate-300 mb-1">Visual Layout Mode</label>
             <select id="visualLayoutSelect" onchange="onVisualSettingChanged(true)"
               class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-white">
+              <option value="visual_story">🎨 Visual-First Story (Full-Screen AI SVG + Floating Pins)</option>
               <option value="dark_topo_doc">🗺️ Dark Topo Documentary (Map + Era Scrubber)</option>
               <option value="story_explainer">✨ Visual Story Explainer (Split + Scale + Word Box)</option>
               <option value="rapid_ranking">🌍 Global Ranking / Extremes (Photo Cards + Beat)</option>
@@ -253,6 +254,15 @@
             </div>
             <input id="subtitlesToggle" type="checkbox" checked onchange="onVisualSettingChanged(true)"
               class="w-5 h-5 accent-amber-500 rounded" />
+          </label>
+
+          <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-900/90 border border-purple-500/40 cursor-pointer">
+            <div>
+              <div class="text-xs font-bold text-white">🎨 AI Topic-Synced Dynamic SVG</div>
+              <div class="text-[10px] text-slate-400">Prottek scene-e topic, title o voice onujayi custom animated SVG draw korbe</div>
+            </div>
+            <input id="dynamicSvgToggle" type="checkbox" checked onchange="onVisualSettingChanged(true)"
+              class="w-5 h-5 accent-purple-500 rounded" />
           </label>
 
           <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 cursor-pointer">
@@ -569,7 +579,8 @@
       subtitles_enabled: true,
       subtitle_style: "word_highlight_box",
       subtitle_size: "normal",
-      sfx_enabled: true
+      sfx_enabled: true,
+      dynamic_svg_enabled: true
     };
 
     const VOICE_LABELS = {
@@ -578,7 +589,7 @@
       "bn-BD-PradeepNeural": "🇧🇩 Pradeep",
       "bn-BD-NabanitaNeural": "🇧🇩 Nabanita"
     };
-    const LAYOUT_LABELS = { dark_topo_doc: "🗺️ Dark Topo Doc", story_explainer: "✨ Story Explainer", rapid_ranking: "🌍 Global Ranking", minimal_explainer: "⚡ 30s Minimal", motion_doc: "🎬 Motion Doc", cinematic: "🎥 Cinematic HD", infographic: "📊 Infographic" };
+    const LAYOUT_LABELS = { visual_story: "🎨 Visual-First Story", dark_topo_doc: "🗺️ Dark Topo Doc", story_explainer: "✨ Story Explainer", rapid_ranking: "🌍 Global Ranking", minimal_explainer: "⚡ 30s Minimal", motion_doc: "🎬 Motion Doc", cinematic: "🎥 Cinematic HD", infographic: "📊 Infographic" };
     const GEMINI_VOICE_LABELS = { Orus: "✨ Gemini Orus", Charon: "✨ Gemini Charon", Fenrir: "✨ Gemini Fenrir", Aoede: "✨ Gemini Aoede", Kore: "✨ Gemini Kore", Puck: "✨ Gemini Puck" };
     const ANIM_LABELS = { dynamic: "⚡ Dynamic", subtle: "🌙 Subtle", off: "⏹ Static" };
     const TRANS_LABELS = { fade: "🎞 Crossfade", slideleft: "⬅ Slide Left", wipeup: "⬆ Wipe Up", fadeblack: "🎬 Dark Dip", none: "✂ Cut" };
@@ -1098,6 +1109,7 @@
           if (meta) {
             const pills = [];
             if (meta.render_engine === "remotion") pills.push(`<span class="px-2 py-0.5 rounded-full bg-purple-500/20 border border-purple-400/40 text-purple-200 font-bold">✨ Remotion 3D</span>`);
+            if (meta.dynamic_svg_scenes > 0) pills.push(`<span class="px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 font-bold">🎨 AI Custom SVG (${esc(meta.dynamic_svg_scenes)})</span>`);
             else if (meta.render_engine === "pycairo") pills.push(`<span class="px-2 py-0.5 rounded-full bg-slate-700/60 border border-slate-500/40 text-slate-200 font-semibold">⚡ PyCairo${meta.remotion_fallback_reason ? " (Fallback)" : ""}</span>`);
             if (meta.duration_sec) pills.push(`<span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-200 font-semibold">⏱ ${esc(meta.duration_sec)}s (${esc(meta.scenes_rendered || "?")}/${esc(meta.total_scenes || "?")} scenes)</span>`);
             if (meta.whisper_synced) pills.push(`<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold">🎯 Whisper Word-Synced</span>`);
@@ -1133,6 +1145,7 @@
       setSelectVal("renderEngineSelect", vc.render_engine, "remotion");
       setSelectVal("visualLayoutSelect", vc.visual_layout, "motion_doc");
       const sfxEl = document.getElementById("sfxToggle"); if (sfxEl) sfxEl.checked = vc.sfx_enabled !== false;
+      const dsvgEl = document.getElementById("dynamicSvgToggle"); if (dsvgEl) dsvgEl.checked = vc.dynamic_svg_enabled !== false;
       setSelectVal("animStyleSelect", vc.animation_style, "dynamic");
       setSelectVal("transStyleSelect", vc.transition_style, "fade");
       document.getElementById("subtitlesToggle").checked = vc.subtitles_enabled !== false;
@@ -1233,6 +1246,7 @@
       vc.transition_style = document.getElementById("transStyleSelect").value;
       vc.subtitles_enabled = document.getElementById("subtitlesToggle").checked;
       const sfxEl = document.getElementById("sfxToggle"); if (sfxEl) vc.sfx_enabled = sfxEl.checked;
+      const dsvgEl = document.getElementById("dynamicSvgToggle"); if (dsvgEl) vc.dynamic_svg_enabled = dsvgEl.checked;
       vc.subtitle_style = document.getElementById("subStyleSelect").value;
       vc.subtitle_size = document.getElementById("subSizeSelect").value;
       currentProject.scenes_json.video_settings = vc;
