@@ -27,6 +27,10 @@
   <script>
     const SUPABASE_URL = "https://pjacpgpysrdnotdezxrh.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBqYWNwZ3B5c3Jkbm90ZGV6eHJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzIxOTQsImV4cCI6MjExMTEwODE5NH0.p7kShNNa1FoGJ6fXoUSFnwsl4fFzOIVSk8AMiK8voSA";
+    const STUDIO_UI_VERSION = "v14";
+    const STUDIO_UI_UPDATED = "20 Dec 2026";
+    const EXPECTED_SCRIPT_VERSION = "v26";
+    const EXPECTED_RENDERER_VERSION = "v31";
   </script>
 
   <!-- Toast Notification -->
@@ -39,6 +43,9 @@
         <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-2xl">🎬</div>
         <h1 class="text-xl font-bold text-white">Bangla Video Studio</h1>
         <p class="text-xs text-slate-400 mt-1">AI Topic-Synced SVG • Remotion 3D • Whisper Sync</p>
+        <div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-bold text-emerald-300">
+          <span>●</span><span>Web v14 • Updated 20 Dec 2026</span>
+        </div>
       </div>
       <form id="loginForm" class="space-y-4">
         <div>
@@ -62,14 +69,25 @@
   <!-- MAIN APP -->
   <div id="appView" class="hidden max-w-lg mx-auto min-h-screen flex flex-col">
     <!-- Top Header -->
-    <header class="sticky top-0 z-30 bg-[#0B1120]/90 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <button id="backBtn" onclick="openTab('projects')" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-semibold text-slate-200">← Back</button>
-        <h1 id="headerTitle" class="text-base font-bold text-amber-400">🎬 Bangla Video Studio</h1>
+    <header class="sticky top-0 z-30 bg-[#0B1120]/95 backdrop-blur border-b border-slate-800">
+      <div class="px-4 py-2.5 flex items-center justify-between">
+        <div class="flex items-center gap-2 min-w-0">
+          <button id="backBtn" onclick="openTab('projects')" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-semibold text-slate-200 shrink-0">← Back</button>
+          <h1 id="headerTitle" class="text-base font-bold text-amber-400 truncate">🎬 Bangla Video Studio</h1>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="refreshAll(true)" title="Refresh projects & check latest versions" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">↻</button>
+          <button onclick="logout()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">Logout</button>
+        </div>
       </div>
-      <div class="flex items-center gap-2">
-        <button onclick="refreshAll()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs text-slate-200">↻</button>
-        <button onclick="logout()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs text-slate-300">Logout</button>
+      <!-- Live Version Status Bar -->
+      <div id="systemVersionBar" class="px-4 pb-2 flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span id="verWebBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-bold" title="Website UI Build Date: 20 Dec 2026">🌐 Web v14 ✓</span>
+          <span id="verScriptBadge" class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 font-semibold" title="Live Supabase Edge Function version">🧠 Script: ...</span>
+          <span id="verRenderBadge" class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 font-semibold" title="Latest GitHub Actions Renderer version">🎬 Render: ...</span>
+        </div>
+        <span id="verUpdatedDate" class="text-[10px] text-slate-500 font-medium">20 Dec 2026</span>
       </div>
     </header>
 
@@ -854,8 +872,99 @@
       }, 10000);
     }
 
-    async function refreshAll() {
+    let liveScriptVersionInfo = null;
+
+    function updateVersionStatusBar() {
+      const webEl = document.getElementById("verWebBadge");
+      const scEl = document.getElementById("verScriptBadge");
+      const renEl = document.getElementById("verRenderBadge");
+      const dtEl = document.getElementById("verUpdatedDate");
+
+      if (webEl) {
+        webEl.textContent = `🌐 Web ${STUDIO_UI_VERSION} ✓`;
+        webEl.title = `Website UI ${STUDIO_UI_VERSION} (Updated ${STUDIO_UI_UPDATED})`;
+      }
+      if (dtEl) {
+        dtEl.textContent = STUDIO_UI_UPDATED;
+      }
+
+      // 1. Live Script AI Edge Function version (direct ping > latest project fallback)
+      if (scEl) {
+        const latestProjScript = (projects.find(p => p.scenes_json?.script_version)?.scenes_json?.script_version) || "";
+        const liveVer = liveScriptVersionInfo?.version || latestProjScript;
+        if (liveVer) {
+          const isLatest = (liveVer === EXPECTED_SCRIPT_VERSION);
+          scEl.textContent = isLatest ? `🧠 Script ${liveVer} ✓` : `🧠 Script ${liveVer} (New: ${EXPECTED_SCRIPT_VERSION})`;
+          scEl.className = isLatest
+            ? "px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-bold"
+            : "px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 font-bold";
+          scEl.title = liveScriptVersionInfo?.updated_at
+            ? `Live Edge Function ${liveVer} (Updated ${liveScriptVersionInfo.updated_at})`
+            : `Detected from latest project script (${liveVer})`;
+        } else if (liveScriptVersionInfo?.legacy) {
+          scEl.textContent = `🧠 Script ≤v25 (Update→${EXPECTED_SCRIPT_VERSION})`;
+          scEl.className = "px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 font-bold";
+          scEl.title = "Supabase Edge Function generate-research-script ekhono purono version-e ache";
+        } else {
+          scEl.textContent = "🧠 Script: checking...";
+        }
+      }
+
+      // 2. Cloud Renderer version (from most recent rendered project's last_render_meta)
+      if (renEl) {
+        const latestRenProj = projects.find(p => p.scenes_json?.last_render_meta?.renderer_version)
+          || projects.find(p => p.scenes_json?.last_render_meta);
+        const meta = latestRenProj?.scenes_json?.last_render_meta;
+        const renVer = meta?.renderer_version || "";
+        if (renVer) {
+          const isLatest = (renVer === EXPECTED_RENDERER_VERSION);
+          const whenStr = meta?.rendered_at ? new Date(meta.rendered_at).toLocaleString() : "";
+          renEl.textContent = isLatest ? `🎬 Render ${renVer} ✓` : `🎬 Render ${renVer} (New: ${EXPECTED_RENDERER_VERSION})`;
+          renEl.className = isLatest
+            ? "px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-bold"
+            : "px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 font-bold";
+          renEl.title = whenStr ? `Last rendered with ${renVer} on ${whenStr}` : `Last rendered with ${renVer}`;
+        } else if (meta) {
+          renEl.textContent = `🎬 Render ≤v30 (Next→${EXPECTED_RENDERER_VERSION})`;
+          renEl.className = "px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 font-bold";
+          renEl.title = "Purono render-e version tag chilo na — v31 upload kore 1 bar render korlei v31 dekhabe";
+        } else {
+          renEl.textContent = `🎬 Render: waiting`;
+          renEl.className = "px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 font-semibold";
+        }
+      }
+    }
+
+    async function checkLiveVersions(notify = false) {
+      updateVersionStatusBar();
+      try {
+        const { data, error } = await sb.functions.invoke("generate-research-script", {
+          body: { action: "version" }
+        });
+        if (!error && data?.script_version) {
+          liveScriptVersionInfo = {
+            version: data.script_version,
+            updated_at: data.updated_at || "",
+            legacy: false
+          };
+        } else {
+          // Older deployed v25 returns 400 ("topic_id is required") -> accurately flags legacy version!
+          liveScriptVersionInfo = { version: "", updated_at: "", legacy: true };
+        }
+      } catch (_) {
+        liveScriptVersionInfo = { version: "", updated_at: "", legacy: true };
+      }
+      updateVersionStatusBar();
+      if (notify) {
+        const scTxt = liveScriptVersionInfo?.version || "≤v25";
+        const renVer = projects.find(p => p.scenes_json?.last_render_meta?.renderer_version)?.scenes_json?.last_render_meta?.renderer_version || "≤v30";
+        showToast(`Live Versions → Web ${STUDIO_UI_VERSION} | Script ${scTxt} | Render ${renVer}`, "info");
+      }
+    }
+
+    async function refreshAll(showStatus = false) {
       await Promise.all([loadChannels(), loadAudioAssets(), loadProjects()]);
+      await checkLiveVersions(showStatus);
     }
 
     async function loadChannels() {
@@ -885,6 +994,7 @@
       }
       projects = data || [];
       renderProjectsList();
+      updateVersionStatusBar();
     }
 
     function getProjectVoiceLabel(p) {
@@ -916,7 +1026,7 @@
           </div>
           <div class="flex items-center justify-between text-xs text-slate-400">
             <span>${esc(p.channels?.handle || "@channel")}</span>
-            <span>${getProjectVoiceLabel(p)} • ${new Date(p.created_at).toLocaleDateString()}</span>
+            <span>${getProjectVoiceLabel(p)}${p.scenes_json?.last_render_meta?.renderer_version ? ` • <b class="text-emerald-300">${esc(p.scenes_json.last_render_meta.renderer_version)}</b>` : ""} • ${new Date(p.created_at).toLocaleDateString()}</span>
           </div>
         </div>
       `).join("");
@@ -1108,9 +1218,13 @@
         if (badgesEl) {
           if (meta) {
             const pills = [];
+            if (meta.renderer_version) pills.push(`<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold">🎬 Renderer ${esc(meta.renderer_version)}</span>`);
+            if (currentProject?.scenes_json?.script_version) pills.push(`<span class="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-200 font-bold">🧠 Script ${esc(currentProject.scenes_json.script_version)}</span>`);
             if (meta.render_engine === "remotion") pills.push(`<span class="px-2 py-0.5 rounded-full bg-purple-500/20 border border-purple-400/40 text-purple-200 font-bold">✨ Remotion 3D</span>`);
-            if (meta.dynamic_svg_scenes > 0) pills.push(`<span class="px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 font-bold">🎨 AI Custom SVG (${esc(meta.dynamic_svg_scenes)})</span>`);
             else if (meta.render_engine === "pycairo") pills.push(`<span class="px-2 py-0.5 rounded-full bg-slate-700/60 border border-slate-500/40 text-slate-200 font-semibold">⚡ PyCairo${meta.remotion_fallback_reason ? " (Fallback)" : ""}</span>`);
+            if (meta.dynamic_svg_scenes > 0) pills.push(`<span class="px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 font-bold">🎨 AI Custom SVG (${esc(meta.dynamic_svg_scenes)})</span>`);
+            if (meta.voice_engine === "gemini_tts") pills.push(`<span class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold">🎙️ Gemini Natural</span>`);
+            else if (meta.voice_engine === "edge_tts") pills.push(`<span class="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-400/35 text-rose-200 font-semibold">🔊 Edge-TTS Fallback</span>`);
             if (meta.duration_sec) pills.push(`<span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-200 font-semibold">⏱ ${esc(meta.duration_sec)}s (${esc(meta.scenes_rendered || "?")}/${esc(meta.total_scenes || "?")} scenes)</span>`);
             if (meta.whisper_synced) pills.push(`<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold">🎯 Whisper Word-Synced</span>`);
             else pills.push(`<span class="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 font-semibold">🎵 AI + WAV Synced</span>`);
