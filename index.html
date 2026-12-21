@@ -27,10 +27,10 @@
   <script>
     const SUPABASE_URL = "https://pjacpgpysrdnotdezxrh.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBqYWNwZ3B5c3Jkbm90ZGV6eHJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MzIxOTQsImV4cCI6MjExMTEwODE5NH0.p7kShNNa1FoGJ6fXoUSFnwsl4fFzOIVSk8AMiK8voSA";
-    const STUDIO_UI_VERSION = "v16";
+    const STUDIO_UI_VERSION = "v17";
     const STUDIO_UI_UPDATED = "21 Dec 2026";
-    const EXPECTED_SCRIPT_VERSION = "v26";
-    const EXPECTED_RENDERER_VERSION = "v33";
+    const EXPECTED_SCRIPT_VERSION = "v27";
+    const EXPECTED_RENDERER_VERSION = "v34";
   </script>
 
   <!-- Toast Notification -->
@@ -44,7 +44,7 @@
         <h1 class="text-xl font-bold text-white">Bangla Video Studio</h1>
         <p class="text-xs text-slate-400 mt-1">AI Topic-Synced SVG • Remotion 3D • Whisper Sync</p>
         <div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-bold text-emerald-300">
-          <span>●</span><span>Web v16 • Updated 21 Dec 2026</span>
+          <span>●</span><span>Web v17 • Updated 21 Dec 2026</span>
         </div>
       </div>
       <form id="loginForm" class="space-y-4">
@@ -83,7 +83,7 @@
       <!-- Live Version Status Bar -->
       <div id="systemVersionBar" class="px-4 pb-2 flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
         <div class="flex flex-wrap items-center gap-1.5">
-          <span id="verWebBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-bold" title="Website UI Build Date: 20 Dec 2026">🌐 Web v16 ✓</span>
+          <span id="verWebBadge" class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-bold" title="Website UI Build Date: 20 Dec 2026">🌐 Web v17 ✓</span>
           <span id="verScriptBadge" class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 font-semibold" title="Live Supabase Edge Function version">🧠 Script: ...</span>
           <span id="verRenderBadge" class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 font-semibold" title="Latest GitHub Actions Renderer version">🎬 Render: ...</span>
         </div>
@@ -272,6 +272,15 @@
             </div>
             <input id="subtitlesToggle" type="checkbox" checked onchange="onVisualSettingChanged(true)"
               class="w-5 h-5 accent-amber-500 rounded" />
+          </label>
+
+          <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-900/90 border border-emerald-500/40 cursor-pointer">
+            <div>
+              <div class="text-xs font-bold text-white">📷 Original Photo First (Travel / Place / General)</div>
+              <div class="text-[10px] text-slate-400">Agey asol jaygar original photo khujbe; voice-er sathe match na pele auto SVG animation chalabe</div>
+            </div>
+            <input id="photoFirstToggle" type="checkbox" checked onchange="onVisualSettingChanged(true)"
+              class="w-5 h-5 accent-emerald-500 rounded" />
           </label>
 
           <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-900/90 border border-purple-500/40 cursor-pointer">
@@ -600,7 +609,8 @@
       subtitle_style: "word_highlight_box",
       subtitle_size: "normal",
       sfx_enabled: true,
-      dynamic_svg_enabled: true
+      dynamic_svg_enabled: true,
+      photo_first_enabled: true
     };
 
     const VOICE_LABELS = {
@@ -904,7 +914,7 @@
             ? `Live Edge Function ${liveVer} (Updated ${liveScriptVersionInfo.updated_at})`
             : `Detected from latest project script (${liveVer})`;
         } else if (liveScriptVersionInfo?.legacy) {
-          scEl.textContent = `🧠 Script ≤v25 (Update→${EXPECTED_SCRIPT_VERSION})`;
+          scEl.textContent = `🧠 Script ≤v26 (Update→${EXPECTED_SCRIPT_VERSION})`;
           scEl.className = "px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 font-bold";
           scEl.title = "Supabase Edge Function generate-research-script ekhono purono version-e ache";
         } else {
@@ -927,7 +937,7 @@
             : "px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 font-bold";
           renEl.title = whenStr ? `Last rendered with ${renVer} on ${whenStr}` : `Last rendered with ${renVer}`;
         } else if (meta) {
-          renEl.textContent = `🎬 Render ≤v32 (Next→${EXPECTED_RENDERER_VERSION})`;
+          renEl.textContent = `🎬 Render ≤v33 (Next→${EXPECTED_RENDERER_VERSION})`;
           renEl.className = "px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 font-bold";
           renEl.title = "Purono render-e version tag chilo na — v31 upload kore 1 bar render korlei v31 dekhabe";
         } else {
@@ -1224,6 +1234,7 @@
             if (currentProject?.scenes_json?.script_version) pills.push(`<span class="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-200 font-bold">🧠 Script ${esc(currentProject.scenes_json.script_version)}</span>`);
             if (meta.render_engine === "remotion") pills.push(`<span class="px-2 py-0.5 rounded-full bg-purple-500/20 border border-purple-400/40 text-purple-200 font-bold">✨ Remotion 3D</span>`);
             else if (meta.render_engine === "pycairo") pills.push(`<span class="px-2 py-0.5 rounded-full bg-slate-700/60 border border-slate-500/40 text-slate-200 font-semibold">⚡ PyCairo${meta.remotion_fallback_reason ? " (Fallback)" : ""}</span>`);
+            if (meta.original_photo_scenes > 0) pills.push(`<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-bold">📷 Real Photos (${esc(meta.original_photo_scenes)})</span>`);
             if (meta.dynamic_svg_scenes > 0) pills.push(`<span class="px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 font-bold">🎨 AI Custom SVG (${esc(meta.dynamic_svg_scenes)})</span>`);
             if (meta.voice_engine === "gemini_tts") pills.push(`<span class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold">🎙️ Gemini Natural</span>`);
             else if (meta.voice_engine === "edge_tts") pills.push(`<span class="px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-400/35 text-rose-200 font-semibold" title="Fallback reason: ${esc(meta.voice_fallback_reason || "Gemini TTS unavailable")}">🔊 Edge-TTS${meta.voice_fallback_reason ? ` (${esc(meta.voice_fallback_reason)})` : " Fallback"}</span>`);
@@ -1262,6 +1273,7 @@
       setSelectVal("visualLayoutSelect", vc.visual_layout, "motion_doc");
       const sfxEl = document.getElementById("sfxToggle"); if (sfxEl) sfxEl.checked = vc.sfx_enabled !== false;
       const dsvgEl = document.getElementById("dynamicSvgToggle"); if (dsvgEl) dsvgEl.checked = vc.dynamic_svg_enabled !== false;
+      const pfEl = document.getElementById("photoFirstToggle"); if (pfEl) pfEl.checked = vc.photo_first_enabled !== false;
       setSelectVal("animStyleSelect", vc.animation_style, "dynamic");
       setSelectVal("transStyleSelect", vc.transition_style, "fade");
       document.getElementById("subtitlesToggle").checked = vc.subtitles_enabled !== false;
@@ -1363,6 +1375,7 @@
       vc.subtitles_enabled = document.getElementById("subtitlesToggle").checked;
       const sfxEl = document.getElementById("sfxToggle"); if (sfxEl) vc.sfx_enabled = sfxEl.checked;
       const dsvgEl = document.getElementById("dynamicSvgToggle"); if (dsvgEl) vc.dynamic_svg_enabled = dsvgEl.checked;
+      const pfEl = document.getElementById("photoFirstToggle"); if (pfEl) vc.photo_first_enabled = pfEl.checked;
       vc.subtitle_style = document.getElementById("subStyleSelect").value;
       vc.subtitle_size = document.getElementById("subSizeSelect").value;
       currentProject.scenes_json.video_settings = vc;
